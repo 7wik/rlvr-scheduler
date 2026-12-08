@@ -3,7 +3,8 @@ name = "rlvr-scheduler"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
-  "intraday-activity-reoptimizer @ git+https://github.com/7wik/intraday-schedule-reoptimizer",
+  # Pinned: cached scores, the vendored factory and scorer._productive all depend on this commit.
+  "intraday-activity-reoptimizer @ git+https://github.com/7wik/intraday-schedule-reoptimizer@7bc0fe71b709b3614b8e05d6826992d676b9a094",
   "pyyaml",
 ]
 

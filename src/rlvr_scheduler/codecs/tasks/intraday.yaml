@@ -1,0 +1,5 @@
+# Edit schema for the intraday task: one "MOVE <activity> <HH:MM>" line per moved break/lunch.
+verb: MOVE
+fields:
+  - {name: activity, type: id,   from: movable_activities}
+  - {name: start,    type: time, grid: placement}   # TimeGrid.step = gcd(interval_minutes, durations)
