@@ -392,6 +392,22 @@ These come after the smoke tier works. Each is a slot to design in detail next.
 - Should the prompt include the full staffing curve or only the shortfall intervals? This trades context length against information.
 - When to add the disruption term from your `objective/` module to the reward?
 
+**TODO (idea): is there an optimizer "buried" in LLMs?** Can an argument be made like the one in Gruver et al.
+(2023), "Large Language Models Are Zero-Shot Time Series Forecasters"? That paper found pretrained LLMs forecast
+zero-shot once numbers are encoded well. Here the analogous claim would be that LLMs carry latent MILP-style
+optimization ability. Our Phase 1 evidence so far points the other way: zero-shot Qwen 0.5B parses 0% and the
+gains appear only after SFT on CP-SAT answers. So the claim needs its own tests before it is made:
+
+- **Zero-shot / few-shot on larger models** (7B–72B or a frontier model) with the same prompts. This is the
+  real analogue of the forecasting paper, and an eval only, with no training.
+- **"Does it read the numbers?" ablation:** shuffle or replace the staffing curves in the prompt and re-run.
+  If the answers barely change, the model is matching the format, not optimizing. This is cheap on existing
+  checkpoints, using val only.
+- **Staffing-blind baseline:** valid moves chosen without looking at staffing (like `random`). A trained or
+  zero-shot model must clearly beat it before "solving" is claimed.
+- **Size generalization:** instances bigger than the training ones (more agents and queues). A solver scales
+  with size; a memorized pattern breaks.
+
 **Data plan (Phase 2):** develop on generated instances now. Later, add credibility two ways:
 
 - **Publish the generated dataset on Hugging Face,** with instances, CP-SAT optima and the generator seed, so others can reproduce the results.
