@@ -1,6 +1,10 @@
-"""Build the frozen Phase 1 dataset data/intraday-v1/{train,val,test}.jsonl and its README. Run ONCE.
+"""Build the frozen Phase 1 dataset data/intraday-v1/{train,val,test}.jsonl and its README.
 
-    python scripts/make_dataset.py
+    python scripts/make_dataset.py                      # first build: refuses if any split file exists
+    python scripts/make_dataset.py --regenerate train   # owner-approved rebuild of one split only
+
+With --regenerate, only the named split is rebuilt; the other files are read from disk and must be
+byte-identical before and after (their sha256 is checked against the README).
 
 Same record format, filters and solver settings as the test fixtures (it reuses `solve` from
 make_fixtures.py), so every config can load these files through `{path}` splits and nothing is ever
@@ -24,7 +28,9 @@ from rlvr_scheduler.sources.intraday_factory import random_valid_instance
 OUT_DIR = Path(__file__).resolve().parents[1] / "data" / "intraday-v1"
 # split -> (n, first seed). Seeds are walked upwards; at most 20·n tries each, so the ranges
 # [seed, seed + 20·n) never overlap: train 10000-10999, val 20000-20199, test 30000-30999.
-SPLITS = {"train": (50, 10000), "val": (10, 20000), "test": (50, 30000)}
+# train was 50 at first; the owner raised it to 500 before any training ("data: train 500"). Its seed
+# range [10000, 20000) still ends where val's begins.
+SPLITS = {"train": (500, 10000), "val": (10, 20000), "test": (50, 30000)}
 
 
 def build_split(name: str, n: int, first_seed: int) -> tuple[list[dict], list[tuple[int, str]], int]:
@@ -49,31 +55,67 @@ def instance_key(rec: dict) -> str:
     return hashlib.sha256(json.dumps(rec["instance"], sort_keys=True).encode()).hexdigest()
 
 
+def readme_shas() -> dict[str, str]:
+    """The sha256 of each split as recorded in the current README."""
+    shas = {}
+    for line in (OUT_DIR / "README.md").read_text().splitlines():
+        for name in SPLITS:
+            if line.startswith(f"| `{name}.jsonl` |"):
+                shas[name] = line.rstrip(" |").split("`")[-2]
+    return shas
+
+
+def load_split(name: str, first_seed: int) -> tuple[list[dict], list[tuple[int, str]], int]:
+    """Read a kept split from disk. Its skipped seeds are the walked seeds with no record; their reasons
+    are recomputed with the same filters (the skip decision doesn't depend on CP-SAT's randomness)."""
+    path = OUT_DIR / f"{name}.jsonl"
+    records = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    last = max(r["seed"] for r in records)
+    kept = {r["seed"] for r in records}
+    skipped = []
+    for seed in range(first_seed, last + 1):
+        if seed not in kept:
+            rec, why = solve(random_valid_instance(random.Random(seed))[0])
+            assert rec is None, f"{name}: seed {seed} passes the filters but is not in the file"
+            skipped.append((seed, why))
+    return records, skipped, last
+
+
 def main() -> None:
-    if any((OUT_DIR / f"{s}.jsonl").exists() for s in SPLITS):
+    regenerate = sys.argv[2] if len(sys.argv) == 3 and sys.argv[1] == "--regenerate" else None
+    if regenerate is None and any((OUT_DIR / f"{s}.jsonl").exists() for s in SPLITS):
         sys.exit(f"{OUT_DIR} already has split files: the dataset is frozen, refusing to overwrite")
+    if regenerate is not None and regenerate not in SPLITS:
+        sys.exit(f"unknown split {regenerate!r}")
+    before = readme_shas() if regenerate else {}
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     codec = EditCodec()
     summary, all_keys = {}, {}
     for name, (n, first) in SPLITS.items():
-        records, skipped, last = build_split(name, n, first)
+        path = OUT_DIR / f"{name}.jsonl"
+        if regenerate is None or name == regenerate:
+            records, skipped, last = build_split(name, n, first)
+            path.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in records))
+        else:
+            records, skipped, last = load_split(name, first)
+        sha = hashlib.sha256(path.read_bytes()).hexdigest()
+        if regenerate and name != regenerate:
+            assert sha == before[name], f"{name}.jsonl changed: {sha} != README {before[name]}"
         for r in records:                                   # data hygiene: no question in two splits
             k = instance_key(r)
             assert k not in all_keys, f"{r['id']} duplicates {all_keys[k]}"
             all_keys[k] = r["id"]
-        path = OUT_DIR / f"{name}.jsonl"
-        path.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in records))
         # Length stats in characters (token counts need the tokenizer: measured on Colab).
         prompts, targets = [], []
         for r in records:
             t = _record_to_task(r)
             prompts.append(len(codec.encode(t.question)))
             targets.append(len(codec.render(codec.diff(t.question, _apply(t)))))
-        summary[name] = dict(n=n, first=first, last=last, skipped=skipped, records=records,
-                             sha=hashlib.sha256(path.read_bytes()).hexdigest(),
-                             max_prompt=max(prompts), max_target=max(targets))
-        print(f"{name}: {n} tasks, seeds {first}..{last}, skipped {len(skipped)}, "
-              f"max prompt {max(prompts)} chars, max target {max(targets)} chars")
+        summary[name] = dict(n=len(records), first=first, last=last, skipped=skipped, records=records,
+                             sha=sha, max_prompt=max(prompts), max_target=max(targets))
+        print(f"{name}: {len(records)} tasks, seeds {first}..{last}, skipped {len(skipped)}, "
+              f"max prompt {max(prompts)} chars, max target {max(targets)} chars, sha256 {sha[:12]}"
+              + ("" if regenerate is None or name == regenerate else " (unchanged)"))
     write_readme(summary)
 
 
@@ -89,8 +131,11 @@ def write_readme(summary: dict) -> None:
     lines = [
         "# Phase 1 dataset: `intraday-v1`",
         "",
-        "Frozen. Generated once by `python scripts/make_dataset.py`; never regenerated or edited. Every config",
-        "loads these files through `{path}` splits.",
+        "Frozen. Generated by `python scripts/make_dataset.py`; never edited by hand. Every config loads these",
+        "files through `{path}` splits; nothing is regenerated at run time.",
+        "",
+        "History: first built with train n=50; train was regenerated once with n=500 (same seed start 10000)",
+        "before any training, owner-approved (`data: train 500`). val and test were left byte-identical.",
         "",
         "**Rule: `test.jsonl` (intraday-test-v1) is evaluated only for the final table.** Never train, tune,",
         "pick checkpoints or debug on it. Use `val.jsonl` for checkpoint selection and tuning.",
