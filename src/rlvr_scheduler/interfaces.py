@@ -90,6 +90,10 @@ class Metrics:
                      parse failures and invalid answers count as 0
     pct_optimal      share of ALL n tasks whose answer is valid and has improvement >= 1.0
     noop_rate        share of completions that parse and change no start
+    mean_moved       mean of the reoptimizer's MovedCount over VALID answers only (None if none are valid)
+    mean_agents_affected  mean of the reoptimizer's AgentsAffected over VALID answers only (None if none)
+                     Both come from intraday_activity_reoptimizer.objective.disruption, evaluated on
+                     (question, codec.apply(decoded completion)): reported only, never part of the reward.
     """
     policy: str
     n: int
@@ -98,6 +102,8 @@ class Metrics:
     mean_improvement: float
     pct_optimal: float
     noop_rate: float
+    mean_moved: float | None
+    mean_agents_affected: float | None
 
 
 @dataclass(frozen=True)
@@ -105,6 +111,7 @@ class EvalResult:
     """Evaluator output: the table row plus every task's breakdown, so gates can check each instance."""
     metrics: Metrics
     breakdowns: dict[str, RewardBreakdown]   # task id -> breakdown of that task's completion
+    completions: dict[str, str]              # task id -> the completion text (to read next to its breakdown)
 
 
 # ---------------------------------------------------------------- contracts
