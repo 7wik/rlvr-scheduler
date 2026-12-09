@@ -199,3 +199,15 @@ before the full run.
   tokens to prompts; empty training set raises; fewer prompts than `prompts_per_step` are repeated.
 - Generation runs in fp32 (fp16 autocast covers the training forward only), so steps may be slower than estimated.
 - The last step always gets a checkpoint and a val eval, even if not a multiple of `eval_every`.
+
+## Kaggle target (owner request: Colab credits limited, runs must be unattended)
+
+- `notebooks/kaggle_run.ipynb`: runs top to bottom for "Save & Run All (Commit)"; every step stops the run on
+  failure. Token from Kaggle Secrets (`GITHUB_TOKEN`), never printed, removed from `.git/config`; repo cloned to
+  `/tmp` so code and `.git` stay out of the saved output. GPU check, pip install, versions, `pytest -q`, run.
+- Two jobs: `configs/tiny_kaggle_sft.yaml` (noop, zero-shot, sft-only, hillclimb, cpsat) and
+  `configs/tiny_kaggle_grpo.yaml` (rl-only, sft+rl). Job 1's output becomes the input dataset `rlvr-tiny-sft`;
+  job 2 checks its adapter path against that dataset's `sft_metrics.json` before installing anything.
+- Kaggle runs don't resume across sessions: each job must finish within one session.
+- `max_new_tokens` 64 requested but **not applied**: the longest train target is 110 tokens (measured on Colab),
+  so 64 is below it. Waiting for the owner's decision.
