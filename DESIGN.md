@@ -10,6 +10,53 @@ Train a small LLM with GRPO to propose schedule repairs for the intraday reoptim
 
 **Out of scope this week:** the agent version that calls the solver as a tool, larger models, one-off placement, and the dictation task.
 
+## Roadmap at a glance
+
+```mermaid
+flowchart TD
+    subgraph P1["Phase 1: intraday (this week)"]
+        D1["Generate instances with the factory<br/>CP-SAT solves each once → cached answer key"] --> S["Smoke tier<br/>goal: the pipeline measures correctly"]
+        S --> T["Tiny tier (0.5B, Colab T4)<br/>goal: the model learns at all"]
+        T --> R["Real tier (1.5B–3B)<br/>goal: the results table"]
+        R --> E1["Evaluate on intraday-test-v1 (held out)<br/>SFT only · RL only · SFT+RL vs baselines"]
+    end
+    E1 --> L{"Phase 1 review:<br/>what worked, what we changed"}
+    L --> C["Carry-over list<br/>(the recipe Phase 2 starts from)"]
+    subgraph P2["Phase 2: nurse re-rostering (later)"]
+        D2["Generate nurse instances in the benchmark format<br/>CP-SAT solves each once"] --> M["Train fresh from the base model<br/>+ transfer run from the Phase 1 model"]
+        M --> E2["Evaluate on public instances (INRC-II + absences, NRRP)<br/>never trained on · vs published best-known"]
+    end
+    C --> D2
+    E2 --> P["arXiv write-up"]
+```
+
+**Goal of each level**
+
+| Level | Goal | Done when |
+| --- | --- | --- |
+| Smoke | The pipeline measures correctly | no-op = 0, 0 ≤ hillclimb ≤ 1, cpsat = 1.0, nothing above 1.0, on every instance |
+| Tiny | The model learns at all | reward, parse rate and valid rate rise during training; no-op rate tracked |
+| Real | The Phase 1 result | results table on `intraday-test-v1`: SFT only, RL only, SFT+RL vs no-op, zero-shot, hillclimb, CP-SAT |
+| Phase 2 | The method holds on a public benchmark | table next to published best-known scores, plus the transfer run |
+
+**"Better than CP-SAT" is not the bar.** On coverage, CP-SAT returns the proven optimum, which defines 1.0, so no model can beat it there. Phase 1 succeeds if the model gets close to 1.0 with a high valid rate and beats hillclimb, especially on instances that need coordinated moves. Where an LLM can win over the solver is elsewhere, and these are Phase 2 / paper questions:
+
+- **Speed:** one forward pass vs a solve that grows with instance size.
+- **Scale:** larger instances where CP-SAT times out without proving optimality (score against `best_known`).
+- **Generality:** one model across scheduling problems (the transfer run).
+
+**Phase 1 → Phase 2 carry-over.** If Phase 1 falls short (for example below hillclimb, low valid rate, or RL-only collapsing into no-ops), we change the recipe, and every change that helps is recorded here. Phase 2 starts from this list rather than from scratch.
+
+| Lever | Phase 1 default | Changed to (and why) |
+| --- | --- | --- |
+| Reward tiers | −1.0 / −0.5 / clip(improvement, −0.4, 1.0) | |
+| No-op handling | no special penalty; no-op rate tracked | |
+| Prompt format | full staffing curve, rules from constants, cost formula | |
+| SFT data size | tiny: 50 instances | |
+| Model size | 0.5B (tiny), 1.5B–3B (real) | |
+| GRPO settings | group size 4, KL β 0.02–0.04 | |
+| Curriculum | none (one size per tier) | |
+
 ## Task framing
 
 The model gets one reoptimization instance as text and outputs a list of moves. The pipeline applies the moves to the `Instance`, then lets `validator.validate()` and `scorer.score()` judge the result, so the model never grades itself.
