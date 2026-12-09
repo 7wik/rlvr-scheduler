@@ -1,7 +1,7 @@
 # Plan: step 9, GRPO (`TRLGRPO`)
 
 Status: **approved** (yes to all five questions: G 4, β 0.04, lr 1e-5, 4 prompts/step, 200 steps, temperature 1.0;
-best-by-val selection; sanity from the SFT checkpoint; cap 192 for GRPO and eval; rows added to `tiny_colab.yaml`)
+best-by-val selection; sanity from the SFT checkpoint; cap 192 for GRPO and eval, later revised to 128; rows added to `tiny_colab.yaml`)
 
 ## What it does
 
@@ -47,7 +47,7 @@ No change to `interfaces.py`.
 TRLGRPO(codec, train_split="train", val_split="val",
         lora_r=16, lora_alpha=32, lora_dropout=0.05, target_modules="all-linear",
         group_size=4, kl_beta=0.04, lr=1e-5, max_steps=200, prompts_per_step=4,
-        temperature=1.0, max_completion_length=192, eval_every=25, train_tasks=None,
+        temperature=1.0, max_completion_length=128, eval_every=25, train_tasks=None,
         seed=0, output_dir=None)
 train(policy: HFPolicy, source, reward, cfg) -> HFPolicy
 ```
@@ -211,3 +211,17 @@ before the full run.
 - Kaggle runs don't resume across sessions: each job must finish within one session.
 - `max_new_tokens` 64 requested but **not applied**: the longest train target is 110 tokens (measured on Colab),
   so 64 is below it. Waiting for the owner's decision.
+
+## Owner revision: completion cap 128 (replaces decision 4's 192)
+
+Generation stops at END and the longest train target is 110 tokens, so 128 never cuts a correct answer, while
+64 (also considered) would cut 7% of the optimal training answers (6+ moves). `HFPolicy`'s default
+`max_new_tokens` and `TRLGRPO`'s default `max_completion_length` are 128; all GRPO configs use 128. The step 8
+report's numbers were measured at 128, so they stay comparable.
+
+## Kaggle GRPO sanity + timing run
+
+`configs/grpo_sanity_kaggle.yaml`: sft+rl only, one training instance (train-000), 25 steps, job 2's per-step
+settings (4 prompts × 4 answers, cap 128), val evals at step 0 and 25. The notebook reports the train reward
+per step, the seconds per step (from the HF Trainer's `train_runtime`) and the projected time of job 2. Run
+before job 2.

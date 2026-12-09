@@ -24,7 +24,7 @@ class HFPolicy(Policy):
     """
 
     def __init__(self, model: str, revision: str | None = None, device: str = "cpu",
-                 dtype: str = "float32", max_new_tokens: int = 192, do_sample: bool = False,
+                 dtype: str = "float32", max_new_tokens: int = 128, do_sample: bool = False,
                  temperature: float = 1.0, top_p: float = 1.0, seed: int = 0, batch_size: int = 4,
                  name: str = "hf", adapter: str | None = None):
         import torch

@@ -1,0 +1,21 @@
+# configs/grpo_sanity_kaggle.yaml: GRPO sanity + timing run on Kaggle (GPU T4), before job 2.
+# sft+rl only, on ONE training instance (train-000), 25 steps, with exactly job 2's per-step settings
+# (4 prompts x 4 answers, cap 128), so the seconds per step project job 2's time. Val evals at step 0 and step 25.
+# Passes when the train reward rises over the 25 steps (DESIGN: if not, the training loop is wrong, not the task).
+# Needs job 1's output attached as the input dataset "rlvr-tiny-sft" (checked by the notebook first).
+device: cuda
+dtype: float32
+output_dir: /kaggle/working/results/grpo_sanity
+source:  {name: intraday, cache_dir: /kaggle/working/cache,
+          splits: {train: {path: data/intraday-v1/train.jsonl},
+                   val:   {path: data/intraday-v1/val.jsonl}}}
+eval_split: val
+codec:   {name: edit, task: intraday}
+reward:  {name: tiered, reference: optimum}
+eval:    {name: basic, reference: optimum}
+rows:
+  - name: sanity-sft+rl
+    policy: {name: qwen-0.5b, adapter: /kaggle/input/rlvr-tiny-sft/results/tiny/sft-only/sft/checkpoint-189}
+    trainer:
+      - {name: grpo, train_tasks: 1, max_steps: 25, prompts_per_step: 4, group_size: 4, kl_beta: 0.04, lr: 1.0e-5,
+         temperature: 1.0, max_completion_length: 128, eval_every: 25, seed: 0}

@@ -26,12 +26,12 @@ rows:
     policy: {name: qwen-0.5b}
     trainer:
       - {name: grpo, group_size: 4, kl_beta: 0.04, lr: 1.0e-5, max_steps: 200, prompts_per_step: 4,
-         temperature: 1.0, max_completion_length: 192, eval_every: 25, seed: 0}
+         temperature: 1.0, max_completion_length: 128, eval_every: 25, seed: 0}
   # sft+rl starts from sft-only's kept checkpoint (step 8 report), merged into the base, then a fresh LoRA.
   - name: sft+rl
     policy: {name: qwen-0.5b, adapter: /content/drive/MyDrive/rlvr/results/tiny/sft-only/sft/checkpoint-189}
     trainer:
       - {name: grpo, group_size: 4, kl_beta: 0.04, lr: 1.0e-5, max_steps: 200, prompts_per_step: 4,
-         temperature: 1.0, max_completion_length: 192, eval_every: 25, seed: 0}
+         temperature: 1.0, max_completion_length: 128, eval_every: 25, seed: 0}
   - {name: hillclimb,          policy: {name: solver, solver: hillclimb}}
   - {name: cpsat,              policy: {name: solver, solver: cpsat}}

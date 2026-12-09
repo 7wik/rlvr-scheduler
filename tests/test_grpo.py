@@ -325,7 +325,7 @@ _SAVED = {
     "train_path": "data/intraday-v1/train.jsonl", "train_sha256": "a" * 64,
     "lora_r": 16, "lora_alpha": 32, "lora_dropout": 0.05, "target_modules": "all-linear",
     "group_size": 4, "kl_beta": 0.04, "lr": 1e-5, "max_steps": 50, "prompts_per_step": 4,
-    "temperature": 1.0, "max_completion_length": 192, "eval_every": 25, "train_tasks": None, "seed": 0,
+    "temperature": 1.0, "max_completion_length": 128, "eval_every": 25, "train_tasks": None, "seed": 0,
     "model": "Qwen/Qwen2.5-0.5B-Instruct", "revision": "main", "start_adapter": None,
 }
 
@@ -375,11 +375,11 @@ def test_check_resume_config_default_growable_is_epochs():
 
 
 # ================================================================ HFPolicy cap
-def test_hfpolicy_default_max_new_tokens_is_192():
-    """Owner decision 4: HFPolicy's default max_new_tokens becomes 192 (read from the signature, no torch needed)."""
-    assert inspect.signature(HFPolicy).parameters["max_new_tokens"].default == 192
+def test_hfpolicy_default_max_new_tokens_is_128():
+    """Owner decision 4 (revised): the default cap is 128, because generation stops at END and the longest train target is 110 Qwen tokens, so 128 never cuts a correct answer (read from the signature, no torch needed)."""
+    assert inspect.signature(HFPolicy).parameters["max_new_tokens"].default == 128
 
 
 def test_trlgrpo_default_cap_matches_hfpolicy():
-    """Spec: GRPO's max_completion_length default equals eval's max_new_tokens (both 192), so train and eval see the same cap."""
-    assert inspect.signature(TRLGRPO).parameters["max_completion_length"].default == 192
+    """Owner decision 4 (revised): GRPO's max_completion_length default equals eval's max_new_tokens (both 128, above the longest 110-token train target), so train and eval see the same cap."""
+    assert inspect.signature(TRLGRPO).parameters["max_completion_length"].default == 128

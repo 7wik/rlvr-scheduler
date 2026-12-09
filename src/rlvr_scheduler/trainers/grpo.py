@@ -118,7 +118,7 @@ class TRLGRPO(Trainer):
                  lora_r: int = 16, lora_alpha: int = 32, lora_dropout: float = 0.05,
                  target_modules: str | list[str] = "all-linear", group_size: int = 4, kl_beta: float = 0.04,
                  lr: float = 1e-5, max_steps: int = 200, prompts_per_step: int = 4, temperature: float = 1.0,
-                 max_completion_length: int = 192, eval_every: int = 25, train_tasks: int | None = None,
+                 max_completion_length: int = 128, eval_every: int = 25, train_tasks: int | None = None,
                  seed: int = 0, output_dir: str | None = None):
         # The test split is for the final table only: never train on it or pick checkpoints with it.
         if "test" in (train_split, val_split):
