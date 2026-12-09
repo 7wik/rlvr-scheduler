@@ -1,0 +1,20 @@
+# configs/grpo_sanity_colab.yaml: DESIGN's GRPO sanity gate (step 9). Colab T4.
+# GRPO on ONE training instance (train-000) for 50 steps, starting from the SFT checkpoint (so answers parse and
+# the reward can vary). Passes when the train reward over the last 10 steps is clearly above the first 10 and
+# moving toward 1.0. If not, the training loop is wrong, not the task. Same settings as the tiny run otherwise.
+device: cuda
+dtype: float32
+output_dir: /content/drive/MyDrive/rlvr/results/grpo_sanity
+source:  {name: intraday, cache_dir: /content/drive/MyDrive/rlvr/results/cache,
+          splits: {train: {path: data/intraday-v1/train.jsonl},
+                   val:   {path: data/intraday-v1/val.jsonl}}}
+eval_split: val
+codec:   {name: edit, task: intraday}
+reward:  {name: tiered, reference: optimum}
+eval:    {name: basic, reference: optimum}
+rows:
+  - name: sanity-sft+rl
+    policy: {name: qwen-0.5b, adapter: /content/drive/MyDrive/rlvr/results/tiny/sft-only/sft/checkpoint-189}
+    trainer:
+      - {name: grpo, train_tasks: 1, max_steps: 50, prompts_per_step: 1, group_size: 4, kl_beta: 0.04, lr: 1.0e-5,
+         temperature: 1.0, max_completion_length: 192, eval_every: 25, seed: 0}

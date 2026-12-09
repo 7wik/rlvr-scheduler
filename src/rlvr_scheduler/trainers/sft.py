@@ -59,20 +59,21 @@ def select_epoch(per_epoch: list[dict[str, Any]]) -> int:
     return best + 1
 
 
-def check_resume_config(saved: dict[str, Any], current: dict[str, Any]) -> None:
-    """Allow a resume only if the configs are equal, or differ only by a larger `epochs` (train longer).
+def check_resume_config(saved: dict[str, Any], current: dict[str, Any], growable: str = "epochs") -> None:
+    """Allow a resume only if the configs are equal, or differ only by a larger `growable` (train longer).
 
-    Otherwise raise ValueError naming every differing key. A key in only one of the dicts also differs.
+    `growable` is "epochs" for SFT and "max_steps" for GRPO. Otherwise raise ValueError naming every
+    differing key. A key in only one of the dicts also differs.
     """
     missing = object()
     differing = [k for k in sorted(set(saved) | set(current)) if saved.get(k, missing) != current.get(k, missing)]
-    if "epochs" in differing and "epochs" in saved and "epochs" in current \
-            and current["epochs"] > saved["epochs"]:
-        differing.remove("epochs")
+    if growable in differing and growable in saved and growable in current \
+            and current[growable] > saved[growable]:
+        differing.remove(growable)
     if differing:
         details = ", ".join(f"{k}: saved {saved.get(k)!r}, now {current.get(k)!r}" for k in differing)
         raise ValueError(f"cannot resume: the training config changed ({details}). "
-                         "Use a new output_dir, or change only epochs (larger) to train longer.")
+                         f"Use a new output_dir, or change only {growable} (larger) to train longer.")
 
 
 # ---------------------------------------------------------------- the trainer
