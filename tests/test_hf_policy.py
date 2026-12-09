@@ -6,7 +6,7 @@ whole file is skipped there and runs on Colab.
 Every test uses a tiny random-weight Qwen2 model pinned to one revision (owner decision 4). It writes gibberish,
 so no test checks *what* it says: only shapes, determinism, formatting, length, and that the evaluator's reward
 stays inside its tiers. Expected values come from the transformers tokenizer itself (`apply_chat_template`,
-`all_special_tokens`, re-tokenizing), from the spec's rules, or from the reward's tier definition (DESIGN).
+`all_special_tokens`, generated-id counts), from the spec's rules, or from the reward's tier definition (DESIGN).
 """
 from __future__ import annotations
 
@@ -150,23 +150,33 @@ def test_completion_is_only_new_text(greedy, greedy_out, prompts):
 
 
 # ---------------------------------------------------------------- 7. length cap
+def _check_counts(p: HFPolicy, out: list[list[str]], cap: int) -> None:
+    """last_num_tokens must mirror the shape of `out` (one list per prompt, n ints), each count in [0, cap]."""
+    counts = p.last_num_tokens
+    assert isinstance(counts, list)
+    assert len(counts) == len(out)
+    for crow, orow in zip(counts, out):
+        assert isinstance(crow, list)
+        assert len(crow) == len(orow)
+        for c in crow:
+            assert isinstance(c, int)
+            assert 0 <= c <= cap, f"{c} generated tokens outside [0, {cap}]"
+
+
 def test_length_cap(prompts):
-    """Spec: at most max_new_tokens new tokens are generated, so each completion re-tokenized has at most 8 tokens when the cap is 8."""
+    """Spec: at most max_new_tokens new ids are generated, so with cap 8 every count in last_num_tokens is in [0, 8]; counting the generated ids directly avoids the lossy decode/re-encode round trip."""
     cap = 8
     p = make_policy(max_new_tokens=cap)
-    for row in p.generate(prompts, n=1):
-        for text in row:
-            ids = p.tokenizer(text, add_special_tokens=False)["input_ids"]
-            assert len(ids) <= cap, f"{len(ids)} tokens > {cap}: {text!r}"
+    out = p.generate(prompts, n=1)
+    _check_counts(p, out, cap)
 
 
 def test_length_cap_sampled(prompts):
-    """Same cap rule under sampling (GRPO's mode): each of the n=2 samples re-tokenizes to at most 8 tokens."""
+    """Same cap rule under sampling (GRPO's mode): every count for the n=2 samples is in [0, 8]; counting the generated ids directly avoids the lossy decode/re-encode round trip."""
     cap = 8
     p = make_policy(max_new_tokens=cap, do_sample=True, seed=0)
-    for row in p.generate(prompts, n=2):
-        for text in row:
-            assert len(p.tokenizer(text, add_special_tokens=False)["input_ids"]) <= cap
+    out = p.generate(prompts, n=2)
+    _check_counts(p, out, cap)
 
 
 # ---------------------------------------------------------------- 8. batching doesn't change answers

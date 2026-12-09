@@ -37,6 +37,8 @@ class HFPolicy(Policy):
         self.top_p = top_p
         self.seed = seed
         self.batch_size = batch_size
+        # Generated token ids per completion from the last generate call (same shape as its result).
+        self.last_num_tokens: list[list[int]] = []
 
         self.tokenizer = AutoTokenizer.from_pretrained(model, revision=revision)
         # Left padding: every prompt in a batch then ends right where generation begins.
@@ -68,6 +70,7 @@ class HFPolicy(Policy):
 
         gen_config = self._generation_config()
         results: list[list[str]] = []
+        counts: list[int] = []
         for i in range(0, len(prompts), self.batch_size):
             texts = [self.format_prompt(p) for p in prompts[i:i + self.batch_size]]
             # add_special_tokens=False: the chat template already put the special tokens in the text.
@@ -80,8 +83,13 @@ class HFPolicy(Policy):
             # Keep only the new tokens: every row starts with the (padded) prompt of the same length.
             new_tokens = out[:, enc.input_ids.shape[1]:]
             decoded = self.tokenizer.batch_decode(new_tokens, skip_special_tokens=True)
+            # Generated length per completion, counted on the ids (decode -> re-encode is lossy).
+            # Finished rows are filled with padding up to the batch's longest, so padding isn't counted.
+            counts.extend((new_tokens != self.tokenizer.pad_token_id).sum(dim=1).tolist())
             # generate returns the n samples of each prompt next to each other, so cut in groups of n.
             results.extend(decoded[j:j + n] for j in range(0, len(decoded), n))
+        # Same shape as the results: one list per prompt, n token counts.
+        self.last_num_tokens = [counts[j:j + n] for j in range(0, len(counts), n)]
         return results
 
     def _generation_config(self):
