@@ -1,0 +1,23 @@
+# configs/tiny_colab.yaml: first training config (step 8, SFT only). Colab T4. Evaluated on val, never test.
+# Weights in float32; training uses fp16 mixed precision (TRLSFT turns it on for cuda).
+# device/dtype below reach every policy that takes them (rows may override per key).
+device: cuda
+dtype: float32
+output_dir: /content/drive/MyDrive/rlvr/results/tiny
+source:  {name: intraday, cache_dir: /content/drive/MyDrive/rlvr/results/cache,
+          splits: {train: {path: data/intraday-v1/train.jsonl},
+                   val:   {path: data/intraday-v1/val.jsonl}}}
+eval_split: val
+codec:   {name: edit, task: intraday}
+reward:  {name: tiered, reference: optimum}
+eval:    {name: basic, reference: optimum}
+rows:
+  - {name: noop,               policy: {name: noop}}
+  - {name: qwen-0.5b-zeroshot, policy: {name: qwen-0.5b}}
+  - name: sft-only
+    policy: {name: qwen-0.5b}
+    trainer:
+      - {name: sft, epochs: 3, lr: 2.0e-4, warmup_ratio: 0.1, lora_r: 16, lora_alpha: 32, lora_dropout: 0.05,
+         target_modules: all-linear, batch_size: 4, grad_accum: 2, max_length: 1536, seed: 0}
+  - {name: hillclimb,          policy: {name: solver, solver: hillclimb}}
+  - {name: cpsat,              policy: {name: solver, solver: cpsat}}

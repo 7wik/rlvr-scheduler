@@ -7,6 +7,7 @@ smoke, tiny and real runs.
 from __future__ import annotations
 
 import dataclasses
+import inspect
 import json
 import sys
 from pathlib import Path
@@ -15,7 +16,7 @@ from typing import Any
 import yaml
 
 from rlvr_scheduler.interfaces import EvalResult, Metrics
-from rlvr_scheduler.registry import build
+from rlvr_scheduler.registry import REGISTRY, build
 
 COLUMNS = ["row", "n", "parse", "valid", "mean impr", "% optimal", "no-op", "mean moved", "mean agents"]
 
@@ -31,8 +32,31 @@ def trainer_specs(row: dict[str, Any]) -> list[Any]:
     return [spec]
 
 
+SHARED_SETTINGS = ("device", "dtype")   # top-level config keys handed to components that take them
+
+
+def with_shared_settings(kind: str, spec: dict[str, Any] | str, cfg: dict[str, Any]) -> dict[str, Any]:
+    """The spec as a dict, plus the top-level `device`/`dtype` for a component whose constructor takes them.
+
+    A value the row sets itself wins, so a key is never passed twice. Mock policies take neither.
+    """
+    spec = {"name": spec} if isinstance(spec, str) else dict(spec)
+    cls = REGISTRY[kind].get(spec["name"])
+    if cls is None:
+        return spec   # unknown name: build() raises the usual error
+    wanted = inspect.signature(cls).parameters
+    for key in SHARED_SETTINGS:
+        if key in cfg and key in wanted and key not in spec:
+            spec[key] = cfg[key]
+    return spec
+
+
 def run_rows(cfg: dict[str, Any]) -> dict[str, EvalResult]:
     """Evaluate every row of the config, in order. Returns row name -> result (metrics labeled by row name)."""
+    # The test split is for the final table only, so a config typo can never evaluate (or tune) on it.
+    if cfg["eval_split"] == "test" and cfg.get("final_table") is not True:
+        raise ValueError("eval_split is 'test', which is for the final table only; "
+                         "set final_table: true to confirm, or evaluate on val")
     names = [row["name"] for row in cfg["rows"]]
     if len(names) != len(set(names)):
         raise ValueError(f"row names must be unique, got {names}")
@@ -46,9 +70,11 @@ def run_rows(cfg: dict[str, Any]) -> dict[str, EvalResult]:
     results: dict[str, EvalResult] = {}
     for row in cfg["rows"]:
         # A fresh policy per row, so no row starts from another row's trained result.
-        policy = build("policy", row["policy"], codec=codec, reward=reward)
+        policy = build("policy", with_shared_settings("policy", row["policy"], cfg), codec=codec, reward=reward)
         for spec in trainer_specs(row):
-            policy = build("trainer", spec, codec=codec).train(policy, source, reward, cfg)
+            trainer = build("trainer", with_shared_settings("trainer", spec, cfg), codec=codec)
+            # The row name tells a trainer where its files go (<output_dir>/<row>/...).
+            policy = trainer.train(policy, source, reward, dict(cfg, row=row["name"]))
         result = evaluator.run(policy, tasks)
         # Several rows may share one base policy, so label the metrics by row name.
         metrics = dataclasses.replace(result.metrics, policy=row["name"])
@@ -130,7 +156,7 @@ def main(argv: list[str]) -> int:
     """Run the config at argv[0]. Returns the exit code: 1 if a smoke check fails, else 0."""
     with open(argv[0]) as f:
         cfg = yaml.safe_load(f)
-    # cfg["device"] and cfg["dtype"] are for model policies and trainers; smoke's mock policies ignore them.
+    # cfg["device"] and cfg["dtype"] reach the policies and trainers that take them (see with_shared_settings).
     results = run_rows(cfg)
     print(plain_table([r.metrics for r in results.values()]))
     save(results, Path(cfg["output_dir"]))

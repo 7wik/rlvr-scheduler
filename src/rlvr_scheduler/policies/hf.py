@@ -20,16 +20,19 @@ class HFPolicy(Policy):
 
     Greedy by default, so evaluation is deterministic. `n > 1` needs `do_sample=True` (GRPO groups).
     The policy never reads `questions`: the model answers from the prompt alone, as at deployment.
+    `adapter` is the path of a saved LoRA checkpoint to load on top of the base model (needs peft).
     """
 
     def __init__(self, model: str, revision: str | None = None, device: str = "cpu",
                  dtype: str = "float32", max_new_tokens: int = 128, do_sample: bool = False,
                  temperature: float = 1.0, top_p: float = 1.0, seed: int = 0, batch_size: int = 4,
-                 name: str = "hf"):
+                 name: str = "hf", adapter: str | None = None):
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         self.name = name
+        self.model_id = model        # remembered so a trainer can record which weights it started from
+        self.revision = revision
         self.device = device
         self.max_new_tokens = max_new_tokens
         self.do_sample = do_sample
@@ -48,6 +51,10 @@ class HFPolicy(Policy):
 
         self.model = AutoModelForCausalLM.from_pretrained(
             model, revision=revision, torch_dtype=getattr(torch, dtype))
+        if adapter is not None:
+            # A saved LoRA checkpoint (e.g. SFT's kept epoch) on top of the base weights.
+            from peft import PeftModel
+            self.model = PeftModel.from_pretrained(self.model, adapter)
         self.model.to(device)
         self.model.eval()
 

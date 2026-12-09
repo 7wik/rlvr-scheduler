@@ -12,6 +12,7 @@ from rlvr_scheduler.policies.mock import NoopPolicy, RandomPolicy, SolverPolicy
 from rlvr_scheduler.rewards.tiered import TieredReward
 from rlvr_scheduler.sources.intraday import IntradaySource
 from rlvr_scheduler.trainers.none import NoTrainer
+from rlvr_scheduler.trainers.sft import TRLSFT
 
 # An entry is a class, or a class with some keyword settings filled in (functools.partial), like the
 # Qwen presets. YAML settings still override a preset's values, e.g. {name: qwen-0.5b, model: <other id>}.
@@ -19,7 +20,7 @@ REGISTRY: dict[str, dict[str, Callable[..., Any]]] = {
     "source":    {"intraday": IntradaySource},
     "codec":     {"edit": EditCodec},
     "reward":    {"tiered": TieredReward},
-    "trainer":   {"none": NoTrainer},
+    "trainer":   {"none": NoTrainer, "sft": TRLSFT},
     "policy":    {
         "noop": NoopPolicy, "random": RandomPolicy, "solver": SolverPolicy,
         "qwen-0.5b": functools.partial(HFPolicy, model=QWEN_05B[0], revision=QWEN_05B[1], name="qwen-0.5b"),
