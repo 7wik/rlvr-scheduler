@@ -169,6 +169,9 @@ class IntradayAdapter:
             "- 2-break agents: one break before lunch, one after.",
             f"- At least {minutes(q.min_gap)} min between an agent's breaks/lunch.",
             "- No overlap with fixed events. Stay inside the shift. Only listed movable ids may move.",
+            # The scorer's formula (score().total), so the model knows what "better" means. A test checks
+            # it against score() on hand-01. Changing the prompt later means retraining, so keep it stable.
+            "- Cost = sum over intervals of weight × shortage²; lower is better.",
         ])
 
     def _queues(self, q: Question) -> str:

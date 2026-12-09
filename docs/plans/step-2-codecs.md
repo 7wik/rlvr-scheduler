@@ -237,3 +237,6 @@ Answer with one line per move, "MOVE <id> <HH:MM>", then END. Unlisted activitie
   also check this when it generates or loads data.
 - **Design note (not a codec bug):** the prompt doesn't state the score formula (weight × shortfall²). It
   can be reconsidered if the model struggles to rank moves.
+  **Update (owner decision, before any training):** the prompt now states it as the last rule line,
+  "Cost = sum over intervals of weight × shortage²; lower is better." A test checks it against `score()` on
+  hand-01. Any later prompt change means retraining.

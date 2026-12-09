@@ -486,6 +486,41 @@ def test_prompt_length_budget(codec, tiny_tasks):
         assert len(codec.encode(t.question)) <= 4000, t.id
 
 
+COST_SENTENCE = "Cost = sum over intervals of weight × shortage²; lower is better."
+
+
+def test_prompt_states_cost_formula(codec, tiny_tasks):
+    """The rule sentence is the owner's exact wording, and on hand-01 (score 4, frozen 0, weight 1) the
+    scorer's total equals weight x (req - prod)^2 summed over the prompt's starred cells, so the stated
+    formula is the one score() computes."""
+    for t in tiny_tasks:
+        lines = codec.encode(t.question).splitlines()
+        stripped = [ln.strip() for ln in lines]
+        assert "Rules:" in stripped, t.id
+        rules_at = stripped.index("Rules:")
+        queues_at = next(i for i, s in enumerate(stripped) if i > rules_at and s.startswith("Queues"))
+        hits = [i for i, s in enumerate(stripped) if COST_SENTENCE in s]
+        assert hits, t.id
+        assert any(rules_at < i < queues_at and stripped[i].startswith("- ") for i in hits), t.id
+
+    # Hand-01: published breaks are both after reopt, so the scorer's frozen part is 0 and the prompt
+    # (which only shows cells from reopt on) holds every penalised interval.
+    q = by_id(tiny_tasks, "hand-01").question
+    p = codec.encode(q)
+    report = score(q)
+    assert report.frozen == 0
+    total = 0.0
+    for qid in q.queues:
+        weights = {float(m) for ln in p.splitlines()
+                   for m in re.findall(rf"^{re.escape(qid)} w=([0-9.]+)", ln.strip())}
+        assert len(weights) == 1, (qid, weights)
+        w = weights.pop()
+        assert w == q.queues[qid].understaffing_weight, qid
+        total += sum(w * (req - prod) ** 2
+                     for req, prod, star in queue_tokens(p, qid).values() if star)
+    assert total == report.total == 4
+
+
 # Expected substrings built from the reoptimizer's constants, so the prompt states what validate() enforces.
 def test_prompt_rule_values_from_constants(codec, tiny_tasks):
     def hours(td: timedelta) -> int:
