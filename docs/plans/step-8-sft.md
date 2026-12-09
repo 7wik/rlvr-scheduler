@@ -207,3 +207,6 @@ Owner approves → test-writer → owner approves the tests → implementation s
     padding is per batch, so the higher limit costs nothing by itself. Batch 2 × 4 keeps the effective batch at
     8 (same optimizer steps) with half the activations per step, for T4 memory at ~2k tokens. Also: `dtype=`
     instead of the deprecated `torch_dtype=`, and `num_return_sequences` moved inside the `GenerationConfig`.
+13. **`max_length` stays a fixed, measured number** (owner decision): set from the measured data plus headroom
+    and documented in the config, not computed automatically, so it keeps working as an alarm for unexpectedly
+    long data. Revisit (`max_length: auto` with a hard cap) when the data changes, e.g. in Phase 2.
