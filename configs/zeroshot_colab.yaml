@@ -1,0 +1,17 @@
+# configs/zeroshot_colab.yaml: same rows as zeroshot.yaml, on a Colab T4 (fp16: the T4 has no bf16).
+# Results go to Drive so they survive the session. Run from the repo root (the fixture path is relative).
+device: cuda
+dtype: float16
+output_dir: /content/drive/MyDrive/rlvr/results/zeroshot
+source:  {name: intraday, cache_dir: /content/drive/MyDrive/rlvr/results/cache,
+          splits: {smoke: {path: tests/fixtures/tiny_tasks.jsonl}}}
+eval_split: smoke
+codec:   {name: edit, task: intraday}
+reward:  {name: tiered, reference: optimum}
+eval:    {name: basic, reference: optimum}
+rows:
+  - {name: noop,               policy: {name: noop}}
+  - {name: qwen-0.5b-zeroshot, policy: {name: qwen-0.5b, device: cuda, dtype: float16}}
+  - {name: hillclimb,          policy: {name: solver, solver: hillclimb}}
+  - {name: cpsat,              policy: {name: solver, solver: cpsat}}
+checks: smoke

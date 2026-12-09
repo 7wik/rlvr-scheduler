@@ -1,22 +1,30 @@
 """Name -> class for every component, so the YAML can pick components by name."""
 from __future__ import annotations
 
+import functools
 import inspect
-from typing import Any
+from typing import Any, Callable
 
 from rlvr_scheduler.codecs.edit_codec import EditCodec
 from rlvr_scheduler.evaluators.basic import BasicEvaluator
+from rlvr_scheduler.policies.hf import QWEN_05B, QWEN_15B, HFPolicy
 from rlvr_scheduler.policies.mock import NoopPolicy, RandomPolicy, SolverPolicy
 from rlvr_scheduler.rewards.tiered import TieredReward
 from rlvr_scheduler.sources.intraday import IntradaySource
 from rlvr_scheduler.trainers.none import NoTrainer
 
-REGISTRY: dict[str, dict[str, type]] = {
+# An entry is a class, or a class with some keyword settings filled in (functools.partial), like the
+# Qwen presets. YAML settings still override a preset's values, e.g. {name: qwen-0.5b, model: <other id>}.
+REGISTRY: dict[str, dict[str, Callable[..., Any]]] = {
     "source":    {"intraday": IntradaySource},
     "codec":     {"edit": EditCodec},
     "reward":    {"tiered": TieredReward},
     "trainer":   {"none": NoTrainer},
-    "policy":    {"noop": NoopPolicy, "random": RandomPolicy, "solver": SolverPolicy},
+    "policy":    {
+        "noop": NoopPolicy, "random": RandomPolicy, "solver": SolverPolicy,
+        "qwen-0.5b": functools.partial(HFPolicy, model=QWEN_05B[0], revision=QWEN_05B[1], name="qwen-0.5b"),
+        "qwen-1.5b": functools.partial(HFPolicy, model=QWEN_15B[0], revision=QWEN_15B[1], name="qwen-1.5b"),
+    },
     "evaluator": {"basic": BasicEvaluator},
 }
 

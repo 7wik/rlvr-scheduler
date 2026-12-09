@@ -358,12 +358,6 @@ def test_unknown_solver_raises(codec, solver):
         SolverPolicy(codec, solver=solver)
 
 
-# ---------------------------------------------------------------- 11. LLM (later)
-@pytest.mark.skip("HFPolicy not built yet")
-def test_llm_ignores_questions():
-    """Placeholder: HFPolicy must answer from the prompt alone; written when HFPolicy exists."""
-
-
 # ---------------------------------------------------------------- 12. random with nothing movable
 def test_random_returns_end_when_nothing_movable(codec, tiny_tasks):
     """Owner rule: when no activity can move, doing nothing is the only correct answer, so every completion is "END"."""

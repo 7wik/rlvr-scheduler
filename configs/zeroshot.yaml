@@ -1,0 +1,17 @@
+# configs/zeroshot.yaml: smoke instances, one untrained LLM row next to the baselines (CPU version).
+# Needs the `train` extras (torch, transformers). The owner's Mac has no space for them: use zeroshot_colab.yaml.
+device: cpu
+dtype: float32
+output_dir: results/zeroshot
+source:  {name: intraday, cache_dir: results/cache,
+          splits: {smoke: {path: tests/fixtures/tiny_tasks.jsonl}}}
+eval_split: smoke
+codec:   {name: edit, task: intraday}
+reward:  {name: tiered, reference: optimum}
+eval:    {name: basic, reference: optimum}
+rows:
+  - {name: noop,               policy: {name: noop}}
+  - {name: qwen-0.5b-zeroshot, policy: {name: qwen-0.5b, device: cpu, dtype: float32}}
+  - {name: hillclimb,          policy: {name: solver, solver: hillclimb}}
+  - {name: cpsat,              policy: {name: solver, solver: cpsat}}
+checks: smoke
