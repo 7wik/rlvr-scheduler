@@ -1,0 +1,22 @@
+# configs/tiny_kaggle_rl_only.yaml: tiny tier, job 2 on Kaggle, row rl-only only. Evaluated on val, never test.
+# Job 2 runs two such configs at once as separate processes: rl-only with CUDA_VISIBLE_DEVICES=0, sft+rl with
+# CUDA_VISIBLE_DEVICES=1. Each process sees exactly one GPU and runs exactly like a single-GPU job (same batch,
+# same 16 answers per step). Own output_dir and cache_dir per process (no shared files); the notebook merges the
+# two tables with job 1's into one table at the end. Same GRPO settings as configs/tiny_colab.yaml.
+# sft+rl needs job 1's output as the input dataset "rlvr-tiny-sft"; the notebook checks the adapter path first.
+device: cuda
+dtype: float32
+output_dir: /kaggle/working/results/tiny-rl-only
+source:  {name: intraday, cache_dir: /kaggle/working/cache/tiny-rl-only,
+          splits: {train: {path: data/intraday-v1/train.jsonl},
+                   val:   {path: data/intraday-v1/val.jsonl}}}
+eval_split: val
+codec:   {name: edit, task: intraday}
+reward:  {name: tiered, reference: optimum}
+eval:    {name: basic, reference: optimum}
+rows:
+  - name: rl-only
+    policy: {name: qwen-0.5b}
+    trainer:
+      - {name: grpo, group_size: 4, kl_beta: 0.04, lr: 1.0e-5, max_steps: 200, prompts_per_step: 4,
+         temperature: 1.0, max_completion_length: 128, eval_every: 25, seed: 0}

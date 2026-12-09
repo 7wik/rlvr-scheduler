@@ -225,3 +225,20 @@ report's numbers were measured at 128, so they stay comparable.
 settings (4 prompts × 4 answers, cap 128), val evals at step 0 and 25. The notebook reports the train reward
 per step, the seconds per step (from the HF Trainer's `train_runtime`) and the projected time of job 2. Run
 before job 2.
+
+## Kaggle: one GPU per process; job 2 in parallel (owner decision)
+
+- Every Kaggle run is a separate process launched with `CUDA_VISIBLE_DEVICES=0` or `=1` and checks
+  `torch.cuda.device_count() == 1` at startup, so the HF Trainer never splits batches. The notebook's own process
+  (tests, version check) uses GPU 0 only and asserts the same.
+- Job 2 runs rl-only (GPU 0, `configs/tiny_kaggle_rl_only.yaml`) and sft+rl (GPU 1,
+  `configs/tiny_kaggle_sft_rl.yaml`) at the same time, each exactly like a single-GPU job (same batch, same 16
+  answers per step, same seed). `configs/tiny_kaggle_grpo.yaml` is replaced by these two.
+- No shared files: each process has its own `output_dir` and its own source `cache_dir` (the source writes
+  `cache_dir/<split>.jsonl`; two writers on one file could corrupt it). The model is downloaded once before the
+  runs start.
+- A merge step writes one table (job 1's rows + rl-only + sft+rl) to `results/tiny-merged/` and prints the
+  step-0 consistency check (rl-only vs zero-shot, sft+rl vs sft-only).
+- Comparability: results don't depend on which T4 runs a row (same model, driver and settings; GPU kernels are
+  only nondeterministic at the level they already are). The processes share Kaggle's CPUs and RAM, which can make
+  steps a little slower (reward scoring, tokenization) but doesn't change any number.
