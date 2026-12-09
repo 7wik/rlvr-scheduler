@@ -50,7 +50,7 @@ class HFPolicy(Policy):
             self.tokenizer.pad_token = self.tokenizer.eos_token
 
         self.model = AutoModelForCausalLM.from_pretrained(
-            model, revision=revision, torch_dtype=getattr(torch, dtype))
+            model, revision=revision, dtype=getattr(torch, dtype))
         if adapter is not None:
             # A saved LoRA checkpoint (e.g. SFT's kept epoch) on top of the base weights.
             from peft import PeftModel
@@ -75,7 +75,7 @@ class HFPolicy(Policy):
             raise ValueError("n > 1 needs do_sample=True: greedy would repeat one answer n times")
         torch.manual_seed(self.seed)   # reset every call: the same call gives the same samples
 
-        gen_config = self._generation_config()
+        gen_config = self._generation_config(n)
         results: list[list[str]] = []
         counts: list[int] = []
         for i in range(0, len(prompts), self.batch_size):
@@ -85,7 +85,7 @@ class HFPolicy(Policy):
                                  add_special_tokens=False).to(self.device)
             with torch.no_grad():
                 out = self.model.generate(
-                    **enc, generation_config=gen_config, num_return_sequences=n,
+                    **enc, generation_config=gen_config,
                     tokenizer=self.tokenizer)
             # Keep only the new tokens: every row starts with the (padded) prompt of the same length.
             new_tokens = out[:, enc.input_ids.shape[1]:]
@@ -99,7 +99,7 @@ class HFPolicy(Policy):
         self.last_num_tokens = [counts[j:j + n] for j in range(0, len(counts), n)]
         return results
 
-    def _generation_config(self):
+    def _generation_config(self, n: int = 1):
         """Decoding settings built from scratch, so the model's own defaults never apply.
 
         Qwen2.5-Instruct ships generation_config.json with repetition_penalty=1.1, top_k=20,
@@ -111,5 +111,6 @@ class HFPolicy(Policy):
         sampling = {"temperature": self.temperature, "top_p": self.top_p, "top_k": 0} if self.do_sample else {}
         return GenerationConfig(
             max_new_tokens=self.max_new_tokens, do_sample=self.do_sample, repetition_penalty=1.0,
+            num_return_sequences=n,
             stop_strings=STOP_STRINGS, eos_token_id=self.model.generation_config.eos_token_id,
             pad_token_id=self.tokenizer.pad_token_id, **sampling)
