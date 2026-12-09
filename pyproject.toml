@@ -9,9 +9,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Versions: PLACEHOLDER. Pinned from the first Colab run (the owner reports what Colab installs);
-# torch is preinstalled on Colab. Not installed on the owner's Mac (no disk space).
-train = ["torch", "transformers", "peft", "trl"]
+# Pinned from the first Colab run (T4, 2026-12-08; Colab's torch build is 2.14.1+cu130).
+# Not installed on the owner's Mac (no disk space). accelerate is pulled in by trl; pinned too.
+train = ["torch==2.14.1", "transformers==5.24.1", "peft==0.22.0", "trl==1.19.0", "accelerate==1.16.0"]
 dev = ["pytest"]
 
 [build-system]
