@@ -52,7 +52,7 @@ flowchart TD
 | Reward tiers | −1.0 / −0.5 / clip(improvement, −0.4, 1.0) | |
 | No-op handling | no special penalty; no-op rate tracked | |
 | Prompt format | full staffing curve, rules from constants, cost formula | |
-| SFT data size | tiny: 50 instances | |
+| SFT data size | tiny: 50 instances | 500 instances, before any training (`data: train 500`): 50 gave only \~7 optimizer steps per epoch |
 | Model size | 0.5B (tiny), 1.5B–3B (real) | |
 | GRPO settings | group size 4, KL β 0.02–0.04 | |
 | Curriculum | none (one size per tier) | |
@@ -141,7 +141,7 @@ fields:
 
 | Component | Contract | Lightweight (now) | Effective (later) |
 | --- | --- | --- | --- |
-| `InstanceSource` | `load(split) -> list[Task]`; each `Task` holds an `Instance` (the question, what policies may receive) and an answer key kept apart from it: cached `score_before` and `score_opt` | Seeded generator built on `tests/instance_factory.random_valid_instance`, capped at \~4–6 agents, no one-offs or VIP; \~50 train, 10 held-out; keep only instances where `score_before > score_opt` | Larger instances, harder staffing spikes, one-offs and VIP |
+| `InstanceSource` | `load(split) -> list[Task]`; each `Task` holds an `Instance` (the question, what policies may receive) and an answer key kept apart from it: cached `score_before` and `score_opt` | Seeded generator built on `tests/instance_factory.random_valid_instance`, capped at \~4–6 agents, no one-offs or VIP; frozen once in `data/intraday-v1/`: 500 train, 10 val, 50 test, loaded through `{path}` splits and never regenerated; keep only instances where `score_before > score_opt` | Larger instances, harder staffing spikes, one-offs and VIP |
 | `Codec` | `encode(task) -> prompt`; `decode(text, task) -> Moves \| ParseError`; `apply(moves, task) -> Instance` | Generic EditCodec (MOVE lines, see below), strict line parser | JSON or tool-call output; more lenient parsing with an explicit penalty |
 | `Reward` | `__call__(task, text) -> RewardBreakdown` (total plus each term, for logging) | Format + validity + normalized improvement (see Reward design) | Adds a disruption term, a violation-count gradient, length penalty |
 | `Policy` | `generate(prompts, n) -> completions` | `MockPolicy`: random legal-looking moves, or a solver's answer rendered as text; then `Qwen2.5-0.5B-Instruct` | 1.5B–3B model with LoRA |
@@ -228,7 +228,7 @@ Three configs share one code path. Run `smoke` after every change, `tiny` to see
 | Tier | Instances | Policy | Trainer | Runs on | Purpose |
 | --- | --- | --- | --- | --- | --- |
 | `smoke` | 10, tiny | `MockPolicy` | none (eval only) | CPU, < 1 min | Proves codec, reward and evaluator work |
-| `tiny` | \~50 train / 10 held-out | Qwen2.5-0.5B-Instruct | TRL GRPO (LoRA), G=4–8, a few hundred steps | One GPU | Shows whether reward rises at all |
+| `tiny` | 500 train / 10 val (`data/intraday-v1/`) | Qwen2.5-0.5B-Instruct | TRL GRPO (LoRA), G=4–8, a few hundred steps | One GPU | Shows whether reward rises at all |
 | `real` | Hundreds, larger | 1.5B–3B + LoRA | Same TRL trainer, KL, tuned | Bigger GPU | The result in the README |
 
 **Baselines for the results table.** Your repo already has a ladder of solvers, so the trained model is judged against them, not in isolation:
@@ -253,6 +253,7 @@ The honest headline is where the trained model lands on this ladder. Beating the
 | --- | --- | --- | --- |
 | `intraday-test-v1` | 1 | 50 generated instances in three sizes (small, medium, large), fixed seed, CP-SAT optima cached; generated once and never used for training or tuning | The headline benchmark for this week; published on Hugging Face with the generator seed |
 | `intraday-val` | 1 | 10 separate generated instances | Checkpoint selection and tuning only, so the test set stays untouched |
+| `intraday-train` | 1 | 500 generated instances (seeds from 10000), CP-SAT optima cached; raised from 50 before any training | SFT targets and GRPO prompts; never evaluated for the results table |
 | INRC-II + absences | 2 | Standard public instances with absences added following Wickert et al. (2019) | Primary public benchmark |
 | NRRP benchmark | 2 | 38 public instances with published costs | Secondary public benchmark |
 
