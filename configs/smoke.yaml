@@ -1,0 +1,16 @@
+# configs/smoke.yaml: proves codec, reward and evaluator work. CPU, < 1 min, no model.
+device: cpu
+dtype: float32
+output_dir: results/smoke
+source:  {name: intraday, cache_dir: results/cache,
+          splits: {smoke: {path: tests/fixtures/tiny_tasks.jsonl}}}
+eval_split: smoke               # the split every row is evaluated on (smoke: the fixture file)
+codec:   {name: edit, task: intraday}
+reward:  {name: tiered, reference: optimum}
+eval:    {name: basic, reference: optimum}
+rows:                           # one table row each, in this order
+  - {name: noop,      policy: {name: noop}}
+  - {name: random,    policy: {name: random, seed: 0}}
+  - {name: hillclimb, policy: {name: solver, solver: hillclimb}}
+  - {name: cpsat,     policy: {name: solver, solver: cpsat}}
+checks: smoke                   # enforce the smoke invariants; omit for tiny/real
