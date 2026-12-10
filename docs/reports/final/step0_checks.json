@@ -1,0 +1,62 @@
+{
+  "checks": [
+    {
+      "row": "sft+rl",
+      "reference": "sft-only",
+      "match": true,
+      "compared": {
+        "mean_improvement": [
+          0.36454545454545456,
+          0.36454545454545456
+        ],
+        "parse_rate": [
+          1.0,
+          1.0
+        ],
+        "valid_rate": [
+          0.5,
+          0.5
+        ],
+        "noop_rate": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "row": "rl-only",
+      "reference": "qwen-0.5b-zeroshot",
+      "match": true,
+      "compared": {
+        "mean_improvement": [
+          0.0,
+          0.0
+        ],
+        "parse_rate": [
+          0.0,
+          0.0
+        ],
+        "valid_rate": [
+          0.0,
+          0.0
+        ],
+        "noop_rate": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  ],
+  "kept": {
+    "rl-only": {
+      "kept_step": 25,
+      "kept_checkpoint": "/kaggle/working/results/tiny-rl-only/rl-only/grpo/checkpoint-25",
+      "rl_improved": true
+    },
+    "sft+rl": {
+      "kept_step": 100,
+      "kept_checkpoint": "/kaggle/working/results/tiny-sft-rl/sft+rl/grpo/checkpoint-100",
+      "rl_improved": true
+    }
+  }
+}

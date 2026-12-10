@@ -49,13 +49,13 @@ flowchart TD
 
 | Lever | Phase 1 default | Changed to (and why) |
 | --- | --- | --- |
-| Reward tiers | −1.0 / −0.5 / clip(improvement, −0.4, 1.0) | |
-| No-op handling | no special penalty; no-op rate tracked | |
-| Prompt format | full staffing curve, rules from constants, cost formula | |
+| Reward tiers | −1.0 / −0.5 / clip(improvement, −0.4, 1.0) | Unchanged in Phase 1. Finding: the tiers reward validity much more readily than coverage, and SFT + RL learned a shortcut (push breaks and lunches later and apart) that fixes spacing violations but sometimes deepens shortages. Valid 0.72 → 0.80 and improvement 0.11 → 0.23 on test, neither gain real. For Phase 2, consider a disruption term (`MovedCount`) and reward shaping toward coverage |
+| No-op handling | no special penalty; no-op rate tracked | Unchanged. RL only collapsed to `END` within 13 steps (−1.0 parse failures make the 0.0 no-op the first winner), so Phase 2 must start RL from an SFT checkpoint; don't run RL from the base model |
+| Prompt format | full staffing curve, rules from constants, cost formula | Unchanged. SFT `max_length` set to 2304 tokens, from the measured longest example (2,018 tokens; 1536 cut examples). Completion cap 128 tokens (longest target 110) |
 | SFT data size | tiny: 50 instances | 500 instances, before any training (`data: train 500`): 50 gave only \~7 optimizer steps per epoch |
-| Model size | 0.5B (tiny), 1.5B–3B (real) | |
-| GRPO settings | group size 4, KL β 0.02–0.04 | |
-| Curriculum | none (one size per tier) | |
+| Model size | 0.5B (tiny), 1.5B–3B (real) | Only the 0.5B tiny tier was run. SFT only (0.11) and SFT + RL (0.23) are far below hillclimb (0.985) on test; the `real` tier (1.5B–3B, larger test set for tighter CIs) is the next lever |
+| GRPO settings | group size 4, KL β 0.02–0.04 | Group size 4, β 0.04, lr 1e-5, 200 steps, generation stops at `END`; step 0 is a checkpoint candidate (kept: step 100). Next: 8 answers per group, so good repairs appear more often |
+| Curriculum | none (one size per tier) | Unchanged. Candidate for Phase 2: start with 1–2-move instances |
 
 ## Task framing
 

@@ -151,8 +151,14 @@ answers count as the published schedule. On val for sft-only: published 59.2%, s
 - **Notebook bug (fixed in `b6a5b0d`):** the job 2 merge cell imported `rlvr_scheduler` in the notebook's own
   process. The package was pip-installed after that process started, so the import failed (training had already
   finished in child processes). The fix adds the repo's `src/` to `sys.path` in that cell.
-- **The step-0 check for job 2's rows was not printed** (same cell). The sanity run checked the same code path
-  for sft+rl.
+- **The step-0 check for job 2's rows was not printed** (same cell). It ran later, as the first step of the final
+  job (step 10), from job 2's saved `grpo_select.json` files, before anything touched the test set. Both pairs
+  **MATCH** exactly on mean improvement, parse, valid and no-op rates (`docs/reports/final/step0_checks.json`):
+  - sft+rl step 0 = sft-only: 0.36454545… / 1.0 / 0.5 / 0.0;
+  - rl-only step 0 = qwen-0.5b-zeroshot: 0.0 / 0.0 / 0.0 / 0.0.
+- **Kept checkpoints** (best val mean reward): sft+rl **step 100**, rl-only **step 25**. rl-only's "best" is
+  already the collapsed `END` policy (val mean reward 0.0, above step 0's −1.0 from parse failures), so
+  `rl_improved: true` there means "learned to stop failing the format", not "learned to repair".
 - TRL's `completions/clipped_ratio` (6–25%) counts answers that stopped at the `END` stop string instead of the
   end-of-turn token; none reached the 128-token cap (longest about 109).
 - Kaggle infrastructure lessons, fixed along the way:
