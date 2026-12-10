@@ -1,0 +1,38 @@
+# configs/final_kaggle.yaml: the final table on Kaggle (GPU T4). Evaluates the test set ONCE; nothing trains.
+# No changes to models, configs or checkpoints after seeing these numbers (docs/plans/step-10-final.md).
+# Inputs: job 1's output ("rlvr-tiny-sft"), linked by the notebook to /tmp/rlvr-tiny-sft, and job 2's kept GRPO
+# checkpoints (read from each row's grpo_select.json), linked to /tmp/rlvr-kept/rl-only and /tmp/rlvr-kept/sft+rl,
+# so this file never changes. The notebook checks every path, and runs the step-0 checks, before installing.
+# One pinned GPU (CUDA_VISIBLE_DEVICES=0), greedy decoding (max_new_tokens 128, the HFPolicy default).
+# noop, zero-shot, hillclimb and cpsat copy job 1's rows (configs/tiny_kaggle_sft.yaml).
+# sft+rl loads as in training: merge the SFT adapter into the weights, then load the GRPO adapter on top.
+# Afterwards: python -m rlvr_scheduler.stats configs/final_kaggle.yaml writes stats.json and stats.md.
+device: cuda
+dtype: float32
+output_dir: /kaggle/working/results/final
+source:  {name: intraday, cache_dir: /kaggle/working/cache/final,
+          splits: {test: {path: data/intraday-v1/test.jsonl}}}
+eval_split: test
+final_table: true               # run.py refuses eval_split: test without this
+codec:   {name: edit, task: intraday}
+reward:  {name: tiered, reference: optimum}
+eval:    {name: basic, reference: optimum}
+rows:
+  - {name: noop,               policy: {name: noop}}
+  - {name: qwen-0.5b-zeroshot, policy: {name: qwen-0.5b}}
+  - {name: sft-only,           policy: {name: qwen-0.5b, adapter: /tmp/rlvr-tiny-sft/results/tiny/sft-only/sft/checkpoint-189}}
+  - {name: rl-only,            policy: {name: qwen-0.5b, adapter: /tmp/rlvr-kept/rl-only}}
+  - name: sft+rl
+    policy:
+      name: qwen-0.5b
+      adapter: [/tmp/rlvr-tiny-sft/results/tiny/sft-only/sft/checkpoint-189, /tmp/rlvr-kept/sft+rl]
+  - {name: hillclimb,          policy: {name: solver, solver: hillclimb}}
+  - {name: cpsat,              policy: {name: solver, solver: cpsat}}
+stats:
+  n_resamples: 1000
+  seed: 0
+  comparisons:                  # a - b, each for mean improvement and valid rate
+    - [sft+rl, sft-only]
+    - [sft-only, qwen-0.5b-zeroshot]
+    - [sft+rl, rl-only]
+    - [sft+rl, hillclimb]

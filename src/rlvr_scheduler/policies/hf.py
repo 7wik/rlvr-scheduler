@@ -20,20 +20,22 @@ class HFPolicy(Policy):
 
     Greedy by default, so evaluation is deterministic. `n > 1` needs `do_sample=True` (GRPO groups).
     The policy never reads `questions`: the model answers from the prompt alone, as at deployment.
-    `adapter` is the path of a saved LoRA checkpoint to load on top of the base model (needs peft).
+    `adapter` is the path of a saved LoRA checkpoint to load on top of the base model (needs peft), or a
+    list of paths: every adapter but the last is merged into the weights in order, and the last stays a
+    PEFT adapter (how sft+rl was trained: SFT merged, then GRPO's LoRA on top).
     """
 
     def __init__(self, model: str, revision: str | None = None, device: str = "cpu",
                  dtype: str = "float32", max_new_tokens: int = 128, do_sample: bool = False,
                  temperature: float = 1.0, top_p: float = 1.0, seed: int = 0, batch_size: int = 4,
-                 name: str = "hf", adapter: str | None = None):
+                 name: str = "hf", adapter: str | list[str] | None = None):
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         self.name = name
         self.model_id = model        # remembered so a trainer can record which weights it started from
         self.revision = revision
-        self.adapter = adapter       # the LoRA checkpoint loaded on top (or None), recorded by trainers
+        self.adapter = adapter       # the LoRA checkpoint(s) as given (or None), recorded by trainers
         self.device = device
         self.max_new_tokens = max_new_tokens
         self.do_sample = do_sample
@@ -53,9 +55,14 @@ class HFPolicy(Policy):
         self.model = AutoModelForCausalLM.from_pretrained(
             model, revision=revision, dtype=getattr(torch, dtype))
         if adapter is not None:
-            # A saved LoRA checkpoint (e.g. SFT's kept epoch) on top of the base weights.
+            # Saved LoRA checkpoint(s) (e.g. SFT's kept epoch) on top of the base weights.
             from peft import PeftModel
-            self.model = PeftModel.from_pretrained(self.model, adapter)
+            paths = [adapter] if isinstance(adapter, str) else list(adapter)
+            for path in paths[:-1]:
+                # Merge each earlier adapter into the weights, so the next one sits on top of it.
+                self.model = PeftModel.from_pretrained(self.model, path).merge_and_unload()
+            if paths:
+                self.model = PeftModel.from_pretrained(self.model, paths[-1])   # the last stays an adapter
         self.model.to(device)
         self.model.eval()
 
