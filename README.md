@@ -60,6 +60,19 @@ tests on it, were added after seeing the test results.
   Even CP-SAT's optimum raises that share only from 59% to 65% on val. A real deployment would pick the
   objective with the business.
 
+## Conclusions and next steps
+
+**Bottom line.** Imitation (SFT) gives the format. RL from scratch finds the safe "do nothing" answer. RL on top
+of SFT learns the rules before the objective. At this scale an LLM doesn't come close to a solver, and this
+problem gives it no business case.
+
+**Next, if continued:**
+- a bigger model (1.5B–3B);
+- 8 answers per GRPO group;
+- a reward term that penalizes unnecessary moves;
+- a larger test set, for tighter intervals;
+- Phase 2: public benchmarks with instances large enough that solvers struggle.
+
 Full results, development (val) results, training dynamics and limits: [`docs/results.md`](docs/results.md).
 
 ## How to reproduce
