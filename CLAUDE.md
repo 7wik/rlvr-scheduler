@@ -51,7 +51,21 @@ Run the full suite with `pytest -q` after every component.
 - Message: `step N: <component> - gate passed` plus a one-line summary of what was verified.
 - Stage only that step's code and tests (`git add <paths>`, never `git add -A`). Never commit checkpoints,
   results, `.venv` or secrets.
-- If a remote is configured, push after each commit. Never force-push.
+- If a remote is configured, push the branch after each commit (never main). Never force-push.
+
+## Rules for new work (from Dec 14)
+
+- Phase 1's build order above is history. For new work: one sub-agent per experiment or module, following its
+  brief in `docs/plans/`. The other rules (plan first, tests first, never edit a test to pass) still hold.
+- Experiments (D7): each gets `experiments/NN-name/` with a README (status + result line, goal, setup, decision
+  rule, observations, conclusion) and `summary.json`. Commit the decision rule before any run.
+- Frozen data: never regenerate or edit `data/intraday-v1/` or `data/intraday-v2/`; check their sha256 against
+  the data README before a run. Test sets are evaluated exactly once.
+- GPU budget: before any GPU run, run a 5-task timing check and print the projected total; stop and ask if it
+  is over the budget in the brief. Every plan says which steps need a GPU or retraining.
+- Branches: agents work on a branch and open a PR; Satwik merges. Never push to main.
+- CI: there is no CI yet. Every PR must pass `pytest -q` locally (GPU/Colab tests skip themselves);
+  adding a GitHub Actions job that runs `pytest -q` on each PR is a suggested next step.
 
 ## Conventions
 
