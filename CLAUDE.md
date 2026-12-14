@@ -64,6 +64,8 @@ Run the full suite with `pytest -q` after every component.
 - GPU budget: before any GPU run, run a 5-task timing check and print the projected total; stop and ask if it
   is over the budget in the brief. Every plan says which steps need a GPU or retraining.
 - Branches: agents work on a branch and open a PR; Satwik merges. Never push to main.
+- Stats: use library functions, never hand-rolled versions. McNemar: `statsmodels` `mcnemar(table, exact=True)`;
+  paired bootstrap: `scipy.stats.bootstrap` where it fits. (Neither is a declared dependency yet: ask first.)
 - CI: there is no CI yet. Every PR must pass `pytest -q` locally (GPU/Colab tests skip themselves);
   adding a GitHub Actions job that runs `pytest -q` on each PR is a suggested next step.
 
