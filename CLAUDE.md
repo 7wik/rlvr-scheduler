@@ -4,6 +4,11 @@ Train a small LLM (Qwen2.5-0.5B + LoRA) with SFT and GRPO (via TRL) to repair in
 `intraday-schedule-reoptimizer` validator, scorer and CP-SAT solver as the verifiable reward.
 The full design is in `DESIGN.md`. Read it before starting any task, and treat it as the source of truth.
 
+## Current state
+
+`docs/HANDOFF.md` is the one copy of the current state and next actions. Read it at the start of a session.
+It lives only in this repo; claude.ai project threads update it here and commit it on wrap-up.
+
 ## How we work
 
 - **The owner is learning.** Explain key decisions in plain words. Prefer small, readable code over clever code.
