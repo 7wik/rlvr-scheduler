@@ -4,6 +4,11 @@ Train a small LLM (Qwen2.5-0.5B + LoRA) with SFT and GRPO (via TRL) to repair in
 `intraday-schedule-reoptimizer` validator, scorer and CP-SAT solver as the verifiable reward.
 The full design is in `DESIGN.md`. Read it before starting any task, and treat it as the source of truth.
 
+## Current state
+
+`docs/HANDOFF.md` is the one copy of the current state and next actions. Read it at the start of a session.
+It lives only in this repo; claude.ai project threads update it here and commit it on wrap-up.
+
 ## How we work
 
 - **The owner is learning.** Explain key decisions in plain words. Prefer small, readable code over clever code.
@@ -46,7 +51,23 @@ Run the full suite with `pytest -q` after every component.
 - Message: `step N: <component> - gate passed` plus a one-line summary of what was verified.
 - Stage only that step's code and tests (`git add <paths>`, never `git add -A`). Never commit checkpoints,
   results, `.venv` or secrets.
-- If a remote is configured, push after each commit. Never force-push.
+- If a remote is configured, push the branch after each commit (never main). Never force-push.
+
+## Rules for new work (from Dec 14)
+
+- Phase 1's build order above is history. For new work: one sub-agent per experiment or module, following its
+  brief in `docs/plans/`. The other rules (plan first, tests first, never edit a test to pass) still hold.
+- Experiments (D7): each gets `experiments/NN-name/` with a README (status + result line, goal, setup, decision
+  rule, observations, conclusion) and `summary.json`. Commit the decision rule before any run.
+- Frozen data: never regenerate or edit `data/intraday-v1/` or `data/intraday-v2/`; check their sha256 against
+  the data README before a run. Test sets are evaluated exactly once.
+- GPU budget: before any GPU run, run a 5-task timing check and print the projected total; stop and ask if it
+  is over the budget in the brief. Every plan says which steps need a GPU or retraining.
+- Branches: agents work on a branch and open a PR; Satwik merges. Never push to main.
+- Stats: use library functions, never hand-rolled versions. McNemar: `statsmodels` `mcnemar(table, exact=True)`;
+  paired bootstrap: `scipy.stats.bootstrap` where it fits. (Neither is a declared dependency yet: ask first.)
+- CI: there is no CI yet. Every PR must pass `pytest -q` locally (GPU/Colab tests skip themselves);
+  adding a GitHub Actions job that runs `pytest -q` on each PR is a suggested next step.
 
 ## Conventions
 
