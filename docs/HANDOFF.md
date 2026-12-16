@@ -16,6 +16,8 @@ and commit it on wrap-up; Satwik runs `git pull` before starting work in Claude 
 - **Plans:** `docs/plans/week-2026-12-14.md` (this week's briefs), `docs/plans/redesign-todo.md` (full to-do,
   incl. Infrastructure), `docs/plans/step-11-passk.md` (pass@k plan; moves to `experiments/11-passk/plan.md`, D7).
 - **Data:** `data/intraday-v1/` frozen (train 500, val 10, test 50). Test v1 has been evaluated, once.
+  `data/intraday-v2/val.jsonl` frozen (200 tasks, seeds 40000..40283, sha256 `d07918ac…`): the judging set
+  from now on (D3). Test v2 is not built yet.
 - **Compute:** Kaggle (two T4s, one pinned GPU per process). The Mac runs nothing torch-related.
 
 ## Phase 1: closed (steps 0–10)
