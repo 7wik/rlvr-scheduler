@@ -1,11 +1,12 @@
 # 12-h1-reward: does the reward pay validity more than coverage? (H1)
 
-**Status:** decision rule committed; nothing computed yet.
-**Result:** (pending)
+**Status:** done (2026-12-19). Decision rule committed first (`09b9adb`), then computed.
+**Result:** H1 **supported by the rule as written** (Δv 0.060 > Δq 0.024 of Δ 0.084), but weak: Δ's 95% interval
+includes 0, and the validity gain did not come from the `END` shortcut (2 no-ops in 50). Post hoc, 50 tasks.
 
 **Post hoc.** Everything here is computed after the final test table was seen (2026-12-10). The outcome counts
 per bin for SFT and SFT+RL are already known from `docs/reports/final/post_hoc_analysis.md`. The reward split
-below has not been computed. This rule is written and committed before computing it.
+below had not been computed. This rule was written and committed (`09b9adb`) before computing it.
 
 ## Goal
 
@@ -59,10 +60,78 @@ Written before computing the reward split. Judged on observation 2 only.
 There is no minimum size for `Δ`. With 50 tasks the bootstrap intervals are expected to be wide, so the verdict
 describes this one table; it is not a significance claim.
 
+
 ## Observations
 
-(pending)
+All numbers are from `summary.json`, written by `python scripts/h1_reward.py` (tests:
+`tests/test_h1_reward.py`, written before the code). Every stored reward split exactly into `v + q`.
+
+### 1. Reward per outcome bin (50 tasks)
+
+| bin | SFT n | SFT total reward | SFT+RL n | SFT+RL total reward |
+| --- | --- | --- | --- | --- |
+| optimal | 9 | 9.0 | 7 | 7.0 |
+| better | 14 | 7.62 | 21 | 10.87 |
+| same | 7 | 0.0 | 3 | 0.0 |
+| worse | 6 | −2.40 | 7 | −2.46 |
+| invalid | 12 | −6.0 | 10 | −5.0 |
+| unparsed | 2 | −2.0 | 0 | 0.0 |
+| no-op (`END`) | 0 | 0.0 | 2 | 0.0 |
+| **mean reward** | | **0.124** | | **0.208** |
+
+Tasks move in both directions between SFT and SFT+RL. The most common moves are better → better (10),
+invalid → better (6), invalid → invalid (4) and optimal → optimal (4). Broken → fixed: 9 tasks (6 invalid →
+better, 1 invalid → optimal, 1 invalid → same, 1 unparsed → worse). Fixed → broken: 5 tasks (2 optimal, 1 better,
+1 worse, 1 same → invalid). Only 2 SFT+RL answers are `END` (from better and optimal SFT answers).
+Full table: `summary.json` → `obs1_bin_moves`.
+
+### 2. Reward split (the decision rule)
+
+| | mean (SFT+RL − SFT) | 95% paired bootstrap interval |
+| --- | --- | --- |
+| Δ (total) | 0.084 | [−0.116, 0.283] |
+| Δv (validity) | 0.060 | [−0.020, 0.150] |
+| Δq (improvement) | 0.024 | [−0.133, 0.182] |
+
+Δ > 0 and Δv > Δq, so by the rule: **supported**. About 72% of the gain is in the validity part. All three
+intervals include 0.
+
+### 3. Prize vs shortcut, from saved answers (brief part 2, option a)
+
+The best valid answer minus `END` is 1.0 on every task, by construction. The shortcut, `END` minus invalid, is
+0.5. What valid answers actually earned:
+
+| row | valid answers | mean reward when valid | median | valid and > 0.5 | valid and > 0 |
+| --- | --- | --- | --- | --- | --- |
+| SFT | 36 | 0.395 | 0.500 | 17 | 23 |
+| SFT+RL | 40 | 0.385 | 0.426 | 19 | 28 |
+| hillclimb | 50 | 0.985 | 1.000 | 49 | 50 |
+
+SFT+RL has 4 more valid answers, and its valid answers earn about the same as SFT's.
+
+### 4. Best single move per task (brief part 2, option b; separate, not in the rule)
+
+Over the 50 test-v1 instances (sha256 checked), scoring every legal one-line `MOVE` with the same reward:
+
+- every task has a legal improving single move; the best one earns mean 0.691, median 0.696, min 0.2, max 1.0;
+- on 30 of 50 tasks the best single move earns more than 0.5 (more than the `END` shortcut pays);
+- on 17 of 50 tasks one move reaches the optimum (reward 1.0);
+- only 18% of legal single moves improve coverage at all, so a random single move rarely pays.
 
 ## Conclusion
 
-(pending)
+By the pre-registered rule H1 is supported: most of SFT+RL's small gain over SFT is in the validity part.
+Three things limit what that means:
+
+1. **The gain itself is not distinguishable from zero** (Δ interval [−0.116, 0.283] on 50 tasks), so this
+   describes one table, as the rule said it would.
+2. **It is not the `END` shortcut H1 describes.** SFT+RL wrote `END` only twice. The validity gain came mostly
+   from tasks that went from invalid to a valid improving answer (invalid → better: 6). The split credits the
+   +0.5 of each such task to validity, by definition, even though the model also improved the schedule.
+3. **The prize is reachable.** One well-chosen move beats the shortcut on 30 of 50 tasks and is optimal on 17,
+   but only 18% of single moves help. The reward does not make improving impossible; finding the right move is
+   the hard part.
+
+For next week: the evidence does not single out the invalid → `END` gap as the problem. A reward change is not
+ruled out, but this table does not make the case for it on its own. Part (3) of the brief (the split during GRPO
+training) would test H1 directly and needs saved rollouts: worth logging in the next GRPO run.

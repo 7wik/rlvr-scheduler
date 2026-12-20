@@ -13,6 +13,8 @@ dependencies = [
 # Not installed on the owner's Mac (no disk space). accelerate is pulled in by trl; pinned too.
 train = ["torch==2.14.1", "transformers==5.24.1", "peft==0.22.0", "trl==1.19.0", "accelerate==1.16.0"]
 dev = ["pytest"]
+# Post hoc analyses (paired bootstrap, McNemar later): library stats, not hand-rolled (CLAUDE.md).
+stats = ["scipy"]
 
 [build-system]
 requires = ["setuptools>=68"]

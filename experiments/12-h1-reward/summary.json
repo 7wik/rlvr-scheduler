@@ -1,0 +1,930 @@
+{
+  "experiment": "12-h1-reward",
+  "post_hoc": true,
+  "n_tasks": 50,
+  "rows": [
+    "sft-only",
+    "sft+rl"
+  ],
+  "source": "docs/reports/final/tasks.jsonl",
+  "decision_rule": "supported iff delta > 0 and dv > dq; not supported iff delta > 0 and dv <= dq; else inconclusive",
+  "obs1_reward_by_bin": {
+    "sft-only": {
+      "optimal": {
+        "n": 9,
+        "mean_reward": 1.0,
+        "total_reward": 9.0
+      },
+      "better": {
+        "n": 14,
+        "mean_reward": 0.5440103000447828,
+        "total_reward": 7.616144200626959
+      },
+      "same": {
+        "n": 7,
+        "mean_reward": 0.0,
+        "total_reward": 0.0
+      },
+      "worse": {
+        "n": 6,
+        "mean_reward": -0.4000000000000001,
+        "total_reward": -2.4
+      },
+      "invalid": {
+        "n": 12,
+        "mean_reward": -0.5,
+        "total_reward": -6.0
+      },
+      "unparsed": {
+        "n": 2,
+        "mean_reward": -1.0,
+        "total_reward": -2.0
+      },
+      "no-op": {
+        "n": 0,
+        "mean_reward": null,
+        "total_reward": 0
+      }
+    },
+    "sft+rl": {
+      "optimal": {
+        "n": 7,
+        "mean_reward": 1.0,
+        "total_reward": 7.0
+      },
+      "better": {
+        "n": 21,
+        "mean_reward": 0.5177055775288172,
+        "total_reward": 10.87181712810516
+      },
+      "same": {
+        "n": 3,
+        "mean_reward": 0.0,
+        "total_reward": 0.0
+      },
+      "worse": {
+        "n": 7,
+        "mean_reward": -0.3520408163265306,
+        "total_reward": -2.464285714285714
+      },
+      "invalid": {
+        "n": 10,
+        "mean_reward": -0.5,
+        "total_reward": -5.0
+      },
+      "unparsed": {
+        "n": 0,
+        "mean_reward": null,
+        "total_reward": 0
+      },
+      "no-op": {
+        "n": 2,
+        "mean_reward": 0.0,
+        "total_reward": 0.0
+      }
+    }
+  },
+  "obs1_bin_moves": {
+    "better -> better": 10,
+    "invalid -> better": 6,
+    "invalid -> invalid": 4,
+    "optimal -> optimal": 4,
+    "worse -> better": 2,
+    "same -> same": 2,
+    "same -> worse": 2,
+    "optimal -> invalid": 2,
+    "optimal -> better": 2,
+    "worse -> worse": 2,
+    "better -> worse": 2,
+    "same -> optimal": 1,
+    "invalid -> same": 1,
+    "unparsed -> invalid": 1,
+    "worse -> invalid": 1,
+    "worse -> optimal": 1,
+    "better -> invalid": 1,
+    "invalid -> optimal": 1,
+    "better -> no-op": 1,
+    "optimal -> no-op": 1,
+    "same -> invalid": 1,
+    "same -> better": 1,
+    "unparsed -> worse": 1
+  },
+  "obs2_reward_split": {
+    "delta": 0.08382774426384973,
+    "dv": 0.06,
+    "dq": 0.023827744263849735,
+    "delta_ci95": [
+      -0.11557040646979794,
+      0.283399057914702
+    ],
+    "dv_ci95": [
+      -0.02,
+      0.15
+    ],
+    "dq_ci95": [
+      -0.1332976251942783,
+      0.1817166126638743
+    ],
+    "mean_reward": {
+      "sft-only": 0.12432288401253919,
+      "sft+rl": 0.20815062827638894
+    },
+    "verdict": "supported"
+  },
+  "obs3_prize_vs_shortcut": {
+    "summary": {
+      "best_valid_minus_end": [
+        1.0
+      ],
+      "end_minus_invalid": 0.5,
+      "sft-only": {
+        "n_valid": 36,
+        "mean_reward_when_valid": 0.39489289446185993,
+        "median_reward_when_valid": 0.5,
+        "n_valid_above_0.5": 17,
+        "n_valid_above_0": 23
+      },
+      "sft+rl": {
+        "n_valid": 40,
+        "mean_reward_when_valid": 0.38518828534548616,
+        "median_reward_when_valid": 0.42647058823529416,
+        "n_valid_above_0.5": 19,
+        "n_valid_above_0": 28
+      },
+      "hillclimb": {
+        "n_valid": 50,
+        "mean_reward_when_valid": 0.9846666666666667,
+        "median_reward_when_valid": 1.0,
+        "n_valid_above_0.5": 49,
+        "n_valid_above_0": 50
+      }
+    },
+    "per_task": [
+      {
+        "task_id": "test-000",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.0,
+        "sft+rl": 1.0,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-001",
+        "best_valid_minus_end": 1.0,
+        "sft-only": -0.4,
+        "sft+rl": 0.75,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-002",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.0,
+        "sft+rl": 0.0,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-003",
+        "best_valid_minus_end": 1.0,
+        "sft-only": null,
+        "sft+rl": 0.25,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-004",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.6206896551724138,
+        "sft+rl": 0.6896551724137931,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-005",
+        "best_valid_minus_end": 1.0,
+        "sft-only": null,
+        "sft+rl": null,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-006",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.5454545454545454,
+        "sft+rl": 0.5454545454545454,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-007",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.5,
+        "sft+rl": 0.3333333333333333,
+        "hillclimb": 0.8333333333333334
+      },
+      {
+        "task_id": "test-008",
+        "best_valid_minus_end": 1.0,
+        "sft-only": null,
+        "sft+rl": 0.75,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-009",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.0,
+        "sft+rl": -0.21428571428571427,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-010",
+        "best_valid_minus_end": 1.0,
+        "sft-only": null,
+        "sft+rl": 0.0,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-011",
+        "best_valid_minus_end": 1.0,
+        "sft-only": null,
+        "sft+rl": null,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-012",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 1.0,
+        "sft+rl": 1.0,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-013",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.0,
+        "sft+rl": -0.4,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-014",
+        "best_valid_minus_end": 1.0,
+        "sft-only": -0.4,
+        "sft+rl": null,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-015",
+        "best_valid_minus_end": 1.0,
+        "sft-only": -0.4,
+        "sft+rl": 1.0,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-016",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.6,
+        "sft+rl": null,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-017",
+        "best_valid_minus_end": 1.0,
+        "sft-only": null,
+        "sft+rl": null,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-018",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.5,
+        "sft+rl": 0.25,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-019",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.9166666666666666,
+        "sft+rl": 0.16666666666666666,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-020",
+        "best_valid_minus_end": 1.0,
+        "sft-only": null,
+        "sft+rl": 1.0,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-021",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 1.0,
+        "sft+rl": null,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-022",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.14285714285714285,
+        "sft+rl": 0.8571428571428571,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-023",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.75,
+        "sft+rl": 0.625,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-024",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 1.0,
+        "sft+rl": 1.0,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-025",
+        "best_valid_minus_end": 1.0,
+        "sft-only": null,
+        "sft+rl": 0.19047619047619047,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-026",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.5714285714285714,
+        "sft+rl": 0.0,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-027",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 1.0,
+        "sft+rl": 0.0,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-028",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 1.0,
+        "sft+rl": 1.0,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-029",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.0,
+        "sft+rl": null,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-030",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.2857142857142857,
+        "sft+rl": 0.5714285714285714,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-031",
+        "best_valid_minus_end": 1.0,
+        "sft-only": null,
+        "sft+rl": null,
+        "hillclimb": 0.4
+      },
+      {
+        "task_id": "test-032",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.0,
+        "sft+rl": 0.5,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-033",
+        "best_valid_minus_end": 1.0,
+        "sft-only": null,
+        "sft+rl": 0.09090909090909091,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-034",
+        "best_valid_minus_end": 1.0,
+        "sft-only": null,
+        "sft+rl": null,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-035",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 1.0,
+        "sft+rl": 0.75,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-036",
+        "best_valid_minus_end": 1.0,
+        "sft-only": -0.4,
+        "sft+rl": -0.4,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-037",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.75,
+        "sft+rl": -0.4,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-038",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.0,
+        "sft+rl": 0.0,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-039",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.5333333333333333,
+        "sft+rl": 0.6,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-040",
+        "best_valid_minus_end": 1.0,
+        "sft-only": -0.4,
+        "sft+rl": -0.4,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-041",
+        "best_valid_minus_end": 1.0,
+        "sft-only": -0.4,
+        "sft+rl": 0.6666666666666666,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-042",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.4,
+        "sft+rl": 0.2,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-043",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 1.0,
+        "sft+rl": 0.8571428571428571,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-044",
+        "best_valid_minus_end": 1.0,
+        "sft-only": null,
+        "sft+rl": -0.25,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-045",
+        "best_valid_minus_end": 1.0,
+        "sft-only": null,
+        "sft+rl": 0.875,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-046",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 0.5,
+        "sft+rl": -0.4,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-047",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 1.0,
+        "sft+rl": 1.0,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-048",
+        "best_valid_minus_end": 1.0,
+        "sft-only": 1.0,
+        "sft+rl": null,
+        "hillclimb": 1.0
+      },
+      {
+        "task_id": "test-049",
+        "best_valid_minus_end": 1.0,
+        "sft-only": null,
+        "sft+rl": 0.35294117647058826,
+        "hillclimb": 1.0
+      }
+    ]
+  },
+  "obs4_best_single_move": {
+    "summary": {
+      "n_tasks": 50,
+      "n_tasks_without_legal_move": 0,
+      "best_reward_mean": 0.6906919490808943,
+      "best_reward_median": 0.6964285714285714,
+      "best_reward_min": 0.2,
+      "best_reward_max": 1.0,
+      "n_tasks_best_above_0.5": 30,
+      "n_tasks_best_eq_1": 17,
+      "share_of_legal_moves_improving": 0.18209876543209877
+    },
+    "per_task": [
+      {
+        "task_id": "test-000",
+        "best_reward": 1.0,
+        "best_text": "MOVE a4_b2 15:15\nEND",
+        "n_legal": 12,
+        "n_valid": 10,
+        "n_improving": 1
+      },
+      {
+        "task_id": "test-001",
+        "best_reward": 0.5625,
+        "best_text": "MOVE a0_b1 10:15\nEND",
+        "n_legal": 114,
+        "n_valid": 84,
+        "n_improving": 27
+      },
+      {
+        "task_id": "test-002",
+        "best_reward": 1.0,
+        "best_text": "MOVE a0_b2 16:00\nEND",
+        "n_legal": 11,
+        "n_valid": 11,
+        "n_improving": 5
+      },
+      {
+        "task_id": "test-003",
+        "best_reward": 0.375,
+        "best_text": "MOVE a0_lunch 14:45\nEND",
+        "n_legal": 43,
+        "n_valid": 28,
+        "n_improving": 9
+      },
+      {
+        "task_id": "test-004",
+        "best_reward": 0.3103448275862069,
+        "best_text": "MOVE a2_lunch 15:45\nEND",
+        "n_legal": 67,
+        "n_valid": 29,
+        "n_improving": 18
+      },
+      {
+        "task_id": "test-005",
+        "best_reward": 0.36363636363636365,
+        "best_text": "MOVE a0_lunch 12:30\nEND",
+        "n_legal": 66,
+        "n_valid": 35,
+        "n_improving": 17
+      },
+      {
+        "task_id": "test-006",
+        "best_reward": 0.45454545454545453,
+        "best_text": "MOVE a2_b2 15:00\nEND",
+        "n_legal": 228,
+        "n_valid": 105,
+        "n_improving": 47
+      },
+      {
+        "task_id": "test-007",
+        "best_reward": 0.5,
+        "best_text": "MOVE a3_b2 16:30\nEND",
+        "n_legal": 63,
+        "n_valid": 36,
+        "n_improving": 19
+      },
+      {
+        "task_id": "test-008",
+        "best_reward": 0.5,
+        "best_text": "MOVE a2_b2 17:30\nEND",
+        "n_legal": 31,
+        "n_valid": 16,
+        "n_improving": 5
+      },
+      {
+        "task_id": "test-009",
+        "best_reward": 0.6428571428571429,
+        "best_text": "MOVE a4_b1 11:15\nEND",
+        "n_legal": 308,
+        "n_valid": 138,
+        "n_improving": 45
+      },
+      {
+        "task_id": "test-010",
+        "best_reward": 1.0,
+        "best_text": "MOVE a3_lunch 11:15\nEND",
+        "n_legal": 141,
+        "n_valid": 45,
+        "n_improving": 5
+      },
+      {
+        "task_id": "test-011",
+        "best_reward": 0.7692307692307693,
+        "best_text": "MOVE a2_lunch 14:15\nEND",
+        "n_legal": 93,
+        "n_valid": 46,
+        "n_improving": 15
+      },
+      {
+        "task_id": "test-012",
+        "best_reward": 1.0,
+        "best_text": "MOVE a0_b2 14:30\nEND",
+        "n_legal": 5,
+        "n_valid": 5,
+        "n_improving": 5
+      },
+      {
+        "task_id": "test-013",
+        "best_reward": 1.0,
+        "best_text": "MOVE a1_lunch 12:45\nEND",
+        "n_legal": 59,
+        "n_valid": 41,
+        "n_improving": 4
+      },
+      {
+        "task_id": "test-014",
+        "best_reward": 1.0,
+        "best_text": "MOVE a1_b2 18:00\nEND",
+        "n_legal": 17,
+        "n_valid": 6,
+        "n_improving": 2
+      },
+      {
+        "task_id": "test-015",
+        "best_reward": 1.0,
+        "best_text": "MOVE a4_lunch 14:30\nEND",
+        "n_legal": 53,
+        "n_valid": 28,
+        "n_improving": 2
+      },
+      {
+        "task_id": "test-016",
+        "best_reward": 0.6,
+        "best_text": "MOVE a2_b2 16:30\nEND",
+        "n_legal": 21,
+        "n_valid": 7,
+        "n_improving": 3
+      },
+      {
+        "task_id": "test-017",
+        "best_reward": 0.25,
+        "best_text": "MOVE a0_b1 12:00\nEND",
+        "n_legal": 129,
+        "n_valid": 86,
+        "n_improving": 40
+      },
+      {
+        "task_id": "test-018",
+        "best_reward": 0.5,
+        "best_text": "MOVE a1_lunch 13:45\nEND",
+        "n_legal": 43,
+        "n_valid": 32,
+        "n_improving": 14
+      },
+      {
+        "task_id": "test-019",
+        "best_reward": 0.75,
+        "best_text": "MOVE a1_b2 16:00\nEND",
+        "n_legal": 27,
+        "n_valid": 27,
+        "n_improving": 15
+      },
+      {
+        "task_id": "test-020",
+        "best_reward": 1.0,
+        "best_text": "MOVE a1_lunch 14:15\nEND",
+        "n_legal": 31,
+        "n_valid": 21,
+        "n_improving": 5
+      },
+      {
+        "task_id": "test-021",
+        "best_reward": 1.0,
+        "best_text": "MOVE a1_b2 14:45\nEND",
+        "n_legal": 60,
+        "n_valid": 18,
+        "n_improving": 2
+      },
+      {
+        "task_id": "test-022",
+        "best_reward": 0.42857142857142855,
+        "best_text": "MOVE a0_b1 11:30\nEND",
+        "n_legal": 154,
+        "n_valid": 47,
+        "n_improving": 23
+      },
+      {
+        "task_id": "test-023",
+        "best_reward": 0.375,
+        "best_text": "MOVE a0_b1 11:30\nEND",
+        "n_legal": 47,
+        "n_valid": 47,
+        "n_improving": 29
+      },
+      {
+        "task_id": "test-024",
+        "best_reward": 1.0,
+        "best_text": "MOVE a1_b1 15:00\nEND",
+        "n_legal": 7,
+        "n_valid": 7,
+        "n_improving": 7
+      },
+      {
+        "task_id": "test-025",
+        "best_reward": 0.47619047619047616,
+        "best_text": "MOVE a3_b2 17:30\nEND",
+        "n_legal": 154,
+        "n_valid": 77,
+        "n_improving": 26
+      },
+      {
+        "task_id": "test-026",
+        "best_reward": 0.8571428571428571,
+        "best_text": "MOVE a0_b2 16:45\nEND",
+        "n_legal": 20,
+        "n_valid": 19,
+        "n_improving": 6
+      },
+      {
+        "task_id": "test-027",
+        "best_reward": 1.0,
+        "best_text": "MOVE a3_b2 18:00\nEND",
+        "n_legal": 7,
+        "n_valid": 5,
+        "n_improving": 2
+      },
+      {
+        "task_id": "test-028",
+        "best_reward": 1.0,
+        "best_text": "MOVE a0_b1 15:15\nEND",
+        "n_legal": 8,
+        "n_valid": 8,
+        "n_improving": 5
+      },
+      {
+        "task_id": "test-029",
+        "best_reward": 0.5,
+        "best_text": "MOVE a0_lunch 12:30\nEND",
+        "n_legal": 70,
+        "n_valid": 33,
+        "n_improving": 12
+      },
+      {
+        "task_id": "test-030",
+        "best_reward": 1.0,
+        "best_text": "MOVE a5_b2 16:15\nEND",
+        "n_legal": 6,
+        "n_valid": 6,
+        "n_improving": 6
+      },
+      {
+        "task_id": "test-031",
+        "best_reward": 0.2,
+        "best_text": "MOVE a2_lunch 13:00\nEND",
+        "n_legal": 80,
+        "n_valid": 37,
+        "n_improving": 11
+      },
+      {
+        "task_id": "test-032",
+        "best_reward": 0.5,
+        "best_text": "MOVE a4_lunch 12:15\nEND",
+        "n_legal": 68,
+        "n_valid": 21,
+        "n_improving": 2
+      },
+      {
+        "task_id": "test-033",
+        "best_reward": 0.45454545454545453,
+        "best_text": "MOVE a2_b2 15:30\nEND",
+        "n_legal": 138,
+        "n_valid": 68,
+        "n_improving": 33
+      },
+      {
+        "task_id": "test-034",
+        "best_reward": 0.3,
+        "best_text": "MOVE a0_b2 16:45\nEND",
+        "n_legal": 39,
+        "n_valid": 23,
+        "n_improving": 4
+      },
+      {
+        "task_id": "test-035",
+        "best_reward": 0.75,
+        "best_text": "MOVE a2_b1 12:15\nEND",
+        "n_legal": 87,
+        "n_valid": 66,
+        "n_improving": 22
+      },
+      {
+        "task_id": "test-036",
+        "best_reward": 0.75,
+        "best_text": "MOVE a4_b2 17:30\nEND",
+        "n_legal": 203,
+        "n_valid": 86,
+        "n_improving": 6
+      },
+      {
+        "task_id": "test-037",
+        "best_reward": 0.5,
+        "best_text": "MOVE a2_lunch 14:45\nEND",
+        "n_legal": 70,
+        "n_valid": 41,
+        "n_improving": 12
+      },
+      {
+        "task_id": "test-038",
+        "best_reward": 0.75,
+        "best_text": "MOVE a3_b1 14:15\nEND",
+        "n_legal": 38,
+        "n_valid": 28,
+        "n_improving": 6
+      },
+      {
+        "task_id": "test-039",
+        "best_reward": 0.6,
+        "best_text": "MOVE a2_b2 17:15\nEND",
+        "n_legal": 132,
+        "n_valid": 68,
+        "n_improving": 9
+      },
+      {
+        "task_id": "test-040",
+        "best_reward": 1.0,
+        "best_text": "MOVE a2_b1 14:15\nEND",
+        "n_legal": 8,
+        "n_valid": 8,
+        "n_improving": 2
+      },
+      {
+        "task_id": "test-041",
+        "best_reward": 1.0,
+        "best_text": "MOVE a3_b1 08:30\nEND",
+        "n_legal": 115,
+        "n_valid": 59,
+        "n_improving": 15
+      },
+      {
+        "task_id": "test-042",
+        "best_reward": 0.6,
+        "best_text": "MOVE a2_b1 10:15\nEND",
+        "n_legal": 117,
+        "n_valid": 75,
+        "n_improving": 22
+      },
+      {
+        "task_id": "test-043",
+        "best_reward": 1.0,
+        "best_text": "MOVE a3_b1 11:30\nEND",
+        "n_legal": 42,
+        "n_valid": 42,
+        "n_improving": 17
+      },
+      {
+        "task_id": "test-044",
+        "best_reward": 0.75,
+        "best_text": "MOVE a0_b1 13:00\nEND",
+        "n_legal": 47,
+        "n_valid": 27,
+        "n_improving": 3
+      },
+      {
+        "task_id": "test-045",
+        "best_reward": 0.75,
+        "best_text": "MOVE a3_lunch 13:00\nEND",
+        "n_legal": 113,
+        "n_valid": 47,
+        "n_improving": 16
+      },
+      {
+        "task_id": "test-046",
+        "best_reward": 0.5,
+        "best_text": "MOVE a4_lunch 15:30\nEND",
+        "n_legal": 25,
+        "n_valid": 14,
+        "n_improving": 6
+      },
+      {
+        "task_id": "test-047",
+        "best_reward": 1.0,
+        "best_text": "MOVE a1_b1 14:15\nEND",
+        "n_legal": 3,
+        "n_valid": 3,
+        "n_improving": 2
+      },
+      {
+        "task_id": "test-048",
+        "best_reward": 0.4444444444444444,
+        "best_text": "MOVE a3_lunch 12:00\nEND",
+        "n_legal": 73,
+        "n_valid": 38,
+        "n_improving": 16
+      },
+      {
+        "task_id": "test-049",
+        "best_reward": 0.47058823529411764,
+        "best_text": "MOVE a4_lunch 11:45\nEND",
+        "n_legal": 71,
+        "n_valid": 50,
+        "n_improving": 24
+      }
+    ]
+  }
+}
