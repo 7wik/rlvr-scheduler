@@ -249,3 +249,24 @@ def test_sample_unknown_split_is_an_error(tmp_path):
     """A passk split that the source does not define cannot be loaded, so the run must fail."""
     cfg = _config(tmp_path, passk_splits={"train": TRAIN_LIMIT, "test": None})
     assert _fails(lambda: passk.main(["sample", str(cfg)]))
+
+
+def test_sample_in_chunks_keeps_n_answers(tmp_path):
+    """n = 6 drawn as 3 calls of chunk = 2 must still store 6 scored answers per task (2 + 2 + 2)."""
+    path = _config(tmp_path)
+    cfg = yaml.safe_load(path.read_text())
+    cfg["passk"].update(n=6, chunk=2)
+    path.write_text(yaml.safe_dump(cfg, sort_keys=False))
+    passk.main(["sample", str(path), "--limit", "2"])
+    recs = _read(_samples(tmp_path))
+    assert len(recs) == 2
+    assert all(len(r["completions"]) == 6 and len(r["breakdowns"]) == 6 for r in recs)
+
+
+def test_sample_chunk_must_divide_n(tmp_path):
+    """n = 5 cannot be split into equal chunks of 2, so the run must stop instead of drawing 4 or 6 answers."""
+    path = _config(tmp_path)
+    cfg = yaml.safe_load(path.read_text())
+    cfg["passk"]["chunk"] = 2
+    path.write_text(yaml.safe_dump(cfg, sort_keys=False))
+    assert _fails(lambda: passk.main(["sample", str(path)]))

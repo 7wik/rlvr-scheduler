@@ -28,6 +28,10 @@ One sampling run answers two hypotheses (Rethink tab):
   4.79 T4-hours projected for both models (~2.4 h wall clock, GPUs in parallel), over the brief's 2-hour
   estimate. Budget raised to 5.5 T4-hours rather than cutting n, tasks or precision, so the committed setup
   and decision rules stay as they are.
+- **Batching (2026-12-21, after an out-of-memory stop at train-030):** each task's 64 answers are drawn as 4
+  generate calls of 16 with seeds 0, 1, 2, 3 (same prompt and settings), because 64 copies of a long prompt
+  overflow a T4. Still 64 independent samples per task; nothing else changes. The first run's 30 tasks per
+  model are discarded.
 - **Raw samples** stay out of git (`results/passk/`); `summary.json` here holds the numbers.
 
 ### Definitions

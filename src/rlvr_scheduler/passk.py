@@ -137,17 +137,31 @@ def sample(cfg: dict[str, Any], limit: int | None = None) -> int:
         print(f"nothing to do: {len(done)} tasks already in {out}")
         return 0
 
+    # Long prompts x 64 copies don't fit a T4 at once: let PyTorch grow memory segments instead of fragmenting.
+    import os
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     policy = build("policy", with_shared_settings("policy", cfg["policy"], cfg), codec=codec, reward=reward)
     n = pk["n"]
+    # The n answers are drawn in n // chunk calls of `chunk` each, to fit GPU memory. HFPolicy resets its seed on
+    # every call, so each call gets its own seed (seed, seed + 1, ...): otherwise every chunk would be identical.
+    chunk = pk.get("chunk") or n
+    if n % chunk:
+        raise SystemExit(f"passk.n = {n} must be a multiple of passk.chunk = {chunk}")
+    base_seed = getattr(policy, "seed", None)
     t0 = time.time()
     with open(out, "a") as f:
         for i, (split, task) in enumerate(todo, 1):
             prompt = codec.encode(task.question)
-            completions = policy.generate([prompt], n=n, questions=[task.question])[0]
-            tokens = getattr(policy, "last_num_tokens", None)
+            completions, tokens = [], []
+            for j in range(n // chunk):
+                if base_seed is not None:
+                    policy.seed = base_seed + j
+                completions += policy.generate([prompt], n=chunk, questions=[task.question])[0]
+                last = getattr(policy, "last_num_tokens", None)
+                tokens = tokens + last[0] if last and tokens is not None else None
             rec = {"model": cfg["name"], "split": split, "task_id": task.id, "completions": completions,
                    "breakdowns": [dataclasses.asdict(reward(task, c)) for c in completions],
-                   "num_tokens": tokens[0] if tokens else None}
+                   "num_tokens": tokens}
             f.write(json.dumps(rec) + "\n")
             f.flush()                      # a crash loses at most the task in progress
             print(f"[{i}/{len(todo)}] {split} {task.id}  {time.time() - t0:.0f}s", flush=True)

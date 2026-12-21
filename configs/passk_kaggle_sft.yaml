@@ -23,6 +23,7 @@ policy:
   seed: 0
 passk:
   n: 64
+  chunk: 16             # 4 generate calls of 16 (seeds 0..3): 64 copies of a long prompt overflow a T4
   splits: {train: 100, val: null}
   sha256:                # from data/intraday-v1/README.md and data/intraday-v2/README.md
     train: 76806d12202778bfbefe92dc7ebf69ef24d5096404cb26684bdef0b62a509018
