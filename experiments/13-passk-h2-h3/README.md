@@ -69,8 +69,12 @@ SFT+RL vs SFT (val v2, readings, not a verdict):
 
 ### Also reported
 
+(Clarified after the tests, before any sampling; the decision rules are unchanged: the H2 gain u_16 − u_4 is
+compared with a 1e-9 tolerance, because 0.40 − 0.25 is 0.15000000000000002 in floating point.)
+
 pass@1..64 for all four outcomes, both models, both splits; never/sometimes/always bins; s_G and u_G for
-G = 4, 8, 16; best-of-64 mean improvement (best valid answer per task, invalid counted as 0) vs hillclimb;
+G = 4, 8, 16; best-of-64 mean improvement (best valid answer per task, invalid counted as 0; it can be
+below 0 on a task where every answer is valid and makes things worse) vs hillclimb;
 failure counts (unparsed, invalid, worse, same, improved). SFT+RL − SFT differences get paired bootstrap 95%
 intervals over tasks (`scipy.stats.bootstrap`, D10). No McNemar: pass@k is a rate per task, not one yes/no.
 

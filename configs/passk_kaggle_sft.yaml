@@ -1,0 +1,29 @@
+# configs/passk_kaggle_sft.yaml: experiment 13 (H2 + H3), pass@k sampling for the sft model on Kaggle.
+# Inference only, one pinned GPU (the notebook sets CUDA_VISIBLE_DEVICES). No training, no test set.
+# 64 answers per task with the GRPO training settings (temperature 1.0, top_p 1.0, top_k 0, 128 new tokens).
+# Train: first 100 tasks by id (what training saw); val v2: all 200 (the judging set).
+# Adapters as in configs/final_kaggle.yaml; the notebook links the checkpoint datasets to these /tmp paths.
+#   python -m rlvr_scheduler.passk sample configs/passk_kaggle_sft.yaml [--limit 5]
+device: cuda
+dtype: float32
+name: sft
+output_dir: /kaggle/working/results/passk/sft
+source:  {name: intraday, cache_dir: /kaggle/working/cache/passk,
+          splits: {train: {path: data/intraday-v1/train.jsonl}, val: {path: data/intraday-v2/val.jsonl}}}
+codec:   {name: edit, task: intraday}
+reward:  {name: tiered, reference: optimum}
+policy:
+  name: qwen-0.5b
+  adapter: /tmp/rlvr-tiny-sft/results/tiny/sft-only/sft/checkpoint-189
+  do_sample: true
+  temperature: 1.0
+  top_p: 1.0
+  max_new_tokens: 128
+  batch_size: 1          # one prompt x 64 answers per generate call (~2k-token prompts; fits a T4)
+  seed: 0
+passk:
+  n: 64
+  splits: {train: 100, val: null}
+  sha256:                # from data/intraday-v1/README.md and data/intraday-v2/README.md
+    train: 76806d12202778bfbefe92dc7ebf69ef24d5096404cb26684bdef0b62a509018
+    val: d07918ac2f46d9934b3956f2c2530f543ff3907ee0dc8c11ffdf308fd445d02d
