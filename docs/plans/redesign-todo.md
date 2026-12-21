@@ -99,5 +99,12 @@ downloading/re-uploading checkpoints or outputs between jobs.
 ## 9. Final
 - [ ] Freeze the recipe; evaluate test v2 once; paired bootstrap + McNemar as pre-registered
 
+## Later: after every hypothesis H1–H5 has been tested (owner, 2026-12-20)
+- [ ] Save GRPO rollouts in the next GRPO run (per step: prompt id, completion, reward breakdown), so the
+      reward split during training can be computed: brief 1 part (3), skipped in `experiments/12-h1-reward/`
+- [ ] Candidate hypothesis (H6?): train on broken input schedules (repair rules as well as coverage). `END` is
+      then invalid, so giving up earns nothing. Needs a new dataset and a reward baseline for broken inputs.
+      Log it in the Rethink tab at wrap-up; overlaps with Phase 2 (NRRP starts from disrupted schedules)
+
 ## Later: Phase 2 (INRC-II)
 - [ ] Only after step 9: port the best recipe (SET schema, validator/scorer, CP-SAT model, adapters)
