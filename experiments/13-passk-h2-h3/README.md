@@ -152,6 +152,77 @@ before the run.
   distinct answers in 64, so this is a near-deterministic model, not repeated seeds. On all other tasks the
   chunks differ.
 
+**5. Further analysis (all post hoc, computed after the verdicts from the same samples; val v2 unless noted).**
+
+*Is a good answer in the sample?* For most tasks a useful one is. For the optimal one, only half.
+
+| at least one of 64 answers (SFT) | train | val v2 |
+| --- | --- | --- |
+| improves at all | 1.00 | 0.99 |
+| reaches half of the possible improvement | 0.99 | 0.925 |
+| is optimal | **0.63** (SFT+RL 0.61) | **0.54** (SFT+RL 0.53) |
+
+The optimal curve is still rising at k = 64 (0.22, 0.30, 0.38, 0.54 at k = 4, 8, 16, 64). But 92 of 200 val tasks
+never got an optimal answer in 64 tries.
+
+*Best of k as a search.* Sample k answers and keep the best by the scorer. Invalid answers count as 0.
+
+| mean improvement, best of k | k = 1 | 4 | 16 | 64 |
+| --- | --- | --- | --- | --- |
+| SFT | 0.03 | 0.44 | 0.69 | 0.84 |
+| SFT+RL | 0.08 | 0.49 | 0.73 | 0.85 |
+
+This is search with a free judge (the scorer) at k times the compute. The model is no better per answer.
+RL's gain shows at k = 1 and is gone by k = 64. Hillclimb reaches 0.97.
+
+*Where the answers go* (share of all answers, val):
+
+| | SFT | SFT+RL |
+| --- | --- | --- |
+| unparseable | 12.3% | 4.6% |
+| invalid | 31.1% | 20.3% |
+| valid, no change | 2.1% | 2.3% |
+| valid, worse | 13% | 16% |
+| valid, improved | 31% | 45% |
+| mean reward per answer | −0.13 | +0.08 |
+
+- About three-quarters of SFT's answers that score below "no change" fail on validity (unparseable or invalid,
+  43%), not on improvement (13% worse).
+- 1,480 of 1,576 SFT parse errors are `out_of_range`, a move to a time outside the allowed range. That is one
+  learnable mistake.
+- Invalid answers are near-misses. The median is 1 violation, and the share with exactly 1 went from 51% (SFT)
+  to 71% (SFT+RL).
+- Among valid answers, improvements are small. SFT's median is 0.17 (SFT+RL 0.25), 23% make the schedule worse,
+  and 17% are optimal. "Improved" (> 0) is a weak bar.
+
+*Each extra move risks a violation but brings more improvement, and RL's gain is in multi-move answers:*
+
+| moves in the answer | 1 | 2 | 3 | 4 | 5 | 6+ |
+| --- | --- | --- | --- | --- | --- | --- |
+| SFT: share valid | 85% | 67% | 55% | 39% | 33% | 25% |
+| SFT+RL: share valid | 94% | 83% | 73% | 68% | 59% | 53% |
+| SFT+RL: share improved, among valid | 56% | 61% | 63% | 63% | 65% | 70% |
+
+RL mostly learned to keep several moves valid together (6+ moves: 25% → 53%). It did not learn new kinds of moves.
+
+*Where RL helped:* per task, the improved rate rose on 121 of 200 val tasks and fell on 19. The biggest gain was on
+tasks SFT solved "sometimes" (SFT rate 0.2–0.4: +0.21). Hard tasks (< 0.2) gained +0.11, easy ones (≥ 0.6) +0.10.
+This is GRPO amplifying what already appears in a group, as H3 assumes.
+
+*Signal size:* the reward's spread across a task's 64 answers averaged 0.48 for SFT (0.43 for SFT+RL), on a −1 to
+1 scale. Groups had real differences to learn from.
+
+*So why didn't RL reach optimal?* Not tested. Plausible reasons:
+- the reward pays a lot for validity: invalid (−0.5) to valid-and-slightly-better is a large jump, and validity
+  took most of the gain;
+- optimal answers are rare in a group: at 9% per try, most groups of 4 hold none;
+- training was short: GRPO checkpoint-100.
+
+These are candidates for H5 or a follow-up, one change at a time.
+
+*Dropped:* I tried a difficulty-vs-optimal-move-count check, but the move count parsed as 3 on every task, likely
+a misread answer format. It is left out rather than guessed.
+
 ## Conclusion
 
 - **H2 is not supported.** GRPO's groups of 4 did carry learning signal. About 64% of groups had an improving
@@ -160,6 +231,11 @@ before the run.
 - **H3 is "both" by the rule, on the edge.** Improving answers are common (pass@64 = 0.99), so at the
   "improved" bar the model is not ability-limited. At the optimal bar, 46% of tasks are never solved in 64
   tries. The rule's next step for "both" is: input changes first (cheap), then re-measure.
+- **Reading in plain words (post hoc):** a good answer is usually in the sample but rare in one try. RL learned
+  from the signal, though mostly what the reward paid for most: valid, slightly better answers, especially
+  multi-move ones. It did not move the ceiling (optimal in 64 tries: about 54% on val) or close the gap to
+  hillclimb. The cheapest next levers look like input or format fixes (`out_of_range` is 94% of parse errors)
+  and turning near-miss invalid answers valid. Reaching optimal is the real ability gap.
 - **What RL did:** it sharpened. RL raised the one-try rate on every bar (pass@1 improved 0.31 → 0.45 on val)
   and found nothing SFT could not already find in 64 tries.
 - **Scope:** one SFT checkpoint and one GRPO checkpoint, at the training sampling settings. pass@k at T = 1.0
