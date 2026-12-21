@@ -1,7 +1,10 @@
 # 13-passk-h2-h3: is the learning signal too small (H2)? Can the model ever do it (H3)?
 
-**Status:** decision rules committed; no samples drawn yet.
-**Result:** (pending)
+**Status:** done (Kaggle run 2026-12-21, 2 × T4, about 2.6 h per model; samples in `results/passk/`, not in git).
+**Result:** H2 **not supported** (u_4 = 0.64 ≥ 0.5: most groups of 4 already carry improvement signal).
+H3 **both** by the rule (val pass@64 = 0.99, pass@1 = 0.309, just over the 0.3 line): improving answers are not
+rare, so the model's ceiling is not the limit at the "improved" bar.
+SFT+RL raised pass@1 on every bar and left pass@64 flat: RL sharpened what SFT could already do.
 
 ## Goal
 
@@ -88,8 +91,76 @@ intervals over tasks (`scipy.stats.bootstrap`, D10). No McNemar: pass@k is a rat
 
 ## Observations
 
-(pending)
+Numbers from `summary.json`. 100 train tasks and 200 val v2 tasks per model, with 64 answers each. All 64 answers
+came back on every task, and the model names were checked. "Post hoc" marks readings that were not planned
+before the run.
+
+**1. H2 (train, SFT): the verdict.**
+
+| share of groups with signal | G = 4 | G = 8 | G = 16 |
+| --- | --- | --- | --- |
+| u_G, improving vs non-improving | **0.639** | 0.825 | 0.923 |
+| s_G, any reward difference | 0.926 | 0.987 | 0.998 |
+
+- u_4 = 0.64 ≥ 0.5, so the verdict is **not supported**. About two groups in three already contain both an
+  improving and a non-improving answer.
+- Consistency check: s_4 = 0.93 against the training log's 80–91%. It is slightly above the range but close,
+  so the sampling roughly reproduces training. (The log was taken during training, while the model drifted
+  away from SFT.)
+- Post hoc: G = 16 would raise u to 0.92, a gain of 0.28. Bigger groups add signal, but the rule judged the
+  starting point (u_4), and that was already above half.
+- Val v2 (reported, not judged): u_4 = 0.58, u_16 = 0.88. Same picture.
+
+**2. H3 (val v2, SFT): the verdict.**
+
+| bar | pass@1 | pass@4 | pass@16 | pass@64 | tasks "never" |
+| --- | --- | --- | --- | --- | --- |
+| valid | 0.566 | 0.883 | 0.991 | 1.000 | 0 |
+| improved | **0.309** | 0.646 | 0.899 | **0.990** | 2 |
+| half (improvement ≥ 0.5) | 0.199 | 0.476 | 0.765 | 0.925 | 15 |
+| optimal | 0.094 | 0.224 | 0.380 | 0.540 | 92 |
+
+- pass@64 = 0.99 ≥ 0.6, but pass@1 = 0.309 is not below 0.3. By the rule that is **both**.
+- Post hoc: pass@1 misses the "RL levers" cell by 0.009. The pass@64 side is unambiguous: the SFT model finds
+  an improving repair on 198 of 200 tasks within 64 tries. So at the "improved" bar the model's ability is
+  not the limit.
+- Post hoc: at stricter bars the ceiling shows. Only 54% of tasks ever reach the optimum in 64 tries, and 92
+  of 200 never do. The best of 64 answers averages an improvement of 0.84, against 0.97 for hillclimb.
+
+**3. SFT+RL vs SFT (paired bootstrap 95% CIs, val v2).**
+
+| bar | Δ pass@1 | Δ pass@64 |
+| --- | --- | --- |
+| valid | +0.185 [0.164, 0.206] | 0.000 |
+| improved | +0.145 [0.118, 0.170] | −0.015 [−0.035, 0.005] |
+| half | +0.096 [0.072, 0.120] | +0.020 [−0.020, 0.060] |
+| optimal | +0.034 [0.015, 0.053] | −0.010 [−0.065, 0.045] |
+
+- pass@1 went up on every bar and pass@64 stayed flat. This matches the "RL sharpened what SFT could already
+  do" reading. RL added no new ability.
+- Validity gained the most (+0.19), but improvement also rose clearly (+0.15). So unlike H1's greedy
+  comparison, the gain is not only the validity tier. Post hoc: H1 measured greedy answers, and this run
+  samples at temperature 1.0, the setting RL trained at.
+- Post hoc: SFT+RL answers are less varied: 41 distinct answers per 64 on average, against 49 for SFT.
+  Unparsed answers fell from 1,578 to 583 on val. There were 5 "never improved" tasks against 2, which is
+  not enough to call the model narrower.
+- Train shows the same pattern: Δ pass@1 improved is +0.165 [0.134, 0.195], and Δ pass@64 is −0.02.
+
+**4. Run notes.**
+- The first run ran out of GPU memory at train-030. It was rerun with 4 calls of 16 per task (see Setup).
+- In 2 SFT+RL tasks (train-021, train-031), two chunks of 16 came out identical. Those tasks have only 3
+  distinct answers in 64, so this is a near-deterministic model, not repeated seeds. On all other tasks the
+  chunks differ.
 
 ## Conclusion
 
-(pending)
+- **H2 is not supported.** GRPO's groups of 4 did carry learning signal. About 64% of groups had an improving
+  and a non-improving answer, and 93% had some reward difference. Lack of signal is not why RL stalled.
+  Bigger groups (G = 16) would add more, but they are not the missing piece.
+- **H3 is "both" by the rule, on the edge.** Improving answers are common (pass@64 = 0.99), so at the
+  "improved" bar the model is not ability-limited. At the optimal bar, 46% of tasks are never solved in 64
+  tries. The rule's next step for "both" is: input changes first (cheap), then re-measure.
+- **What RL did:** it sharpened. RL raised the one-try rate on every bar (pass@1 improved 0.31 → 0.45 on val)
+  and found nothing SFT could not already find in 64 tries.
+- **Scope:** one SFT checkpoint and one GRPO checkpoint, at the training sampling settings. pass@k at T = 1.0
+  is not the greedy evaluation used in Phase 1 and H1.
