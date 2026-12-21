@@ -34,11 +34,16 @@ and commit it on wrap-up; Satwik runs `git pull` before starting work in Claude 
    +0.024 improvement. Not the `END` shortcut (2 of 50). Coverage barely moved (gap closed: SFT 25%, SFT+RL 29%,
    hillclimb 98%). One good move beats the +0.5 shortcut on 30/50 tasks, but only 18% of moves help: the
    bottleneck looks like finding good moves, not the reward tiers. Measures carry-over to test, not learning.
-2. **Next: H2 + H3 together (one pass@k run).** Brief 3 (inference notebook, plan mode first) then Brief 4 (the
-   GPU run, 5-task timing check first). Plan: `docs/plans/step-11-passk.md`, now incl. 100 train tasks for H1.
-   H4 is answered by the power calculation; H5 needs training and stays open.
-3. **Schedule slipped:** the week plan (`docs/plans/week-2026-12-14.md`) had the blog on Fri Dec 18. Re-date the
-   blog (Brief 5) after the pass@k run.
+2. **H2 + H3 done (2026-12-21):** `experiments/13-passk-h2-h3/` (PR #5). Kaggle, 64 samples per task at T = 1.0,
+   SFT vs SFT+RL. **H2 not supported:** 64% of groups of 4 had an improving and a non-improving answer (bar 50%);
+   RL was not starved of signal. **H3 "both", on the edge:** val pass@64 improved 0.99, pass@1 0.309 (line 0.3);
+   pass@64 optimal only 0.54 (train 0.63). RL sharpened: pass@1 improved 0.31 → 0.45, pass@64 flat. Best of 64
+   reaches 0.84 of the possible improvement (hillclimb 0.97). Post hoc: `out_of_range` is 94% of parse errors;
+   invalid answers are mostly 1 violation; RL's gain is keeping multi-move answers valid. The rule's next step
+   for "both": input changes first, then re-measure. The sampling is chunked 4 × 16 after a T4 out-of-memory stop.
+3. **Next: H4, then H5.** H4 is answered by the power calculation; H5 needs training (candidates from exp 13:
+   reward weighted toward improvement, bigger G, longer training; one change at a time). Re-date the blog
+   (Brief 5): the week plan had it on Fri Dec 18.
 4. **Later, after every hypothesis H1–H5 is tested (owner):** save GRPO rollouts in the next GRPO run (H1
    part 3, the reward split during training); candidate H6, train on broken input schedules. Both listed in
    `docs/plans/redesign-todo.md`. Then the first training fix, one change only, per the D2 stage table.
