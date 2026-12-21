@@ -1,4 +1,4 @@
-# Handoff: where the RLVR project stands (updated Dec 14, 2026)
+# Handoff: where the RLVR project stands (updated Dec 20, 2026)
 
 Read this first in any new chat or Claude Code session. Keep it to about one page of **current state**: where
 things are, next actions, rules. History lives in git, the decision log (Rethink tab) and `experiments/`.
@@ -29,19 +29,23 @@ and commit it on wrap-up; Satwik runs `git pull` before starting work in Claude 
 
 ## Next actions
 
-1. **Before making the repo public (D1):** check that `docs/reports/step-10-final.md`, `README.md` and
-   `docs/results.md` tell the same story as `LEARNINGS.md` (no leftover "RL fixes validity"; "not distinguishable",
-   not "RL doesn't help"; post hoc tests labelled). The Phase 1 docs are committed (`76f44d9`).
-2. **Decisions D1–D10: done (2026-12-13)**, recorded in the Rethink tab with a decision-log row each.
-   In short: D1 public once in good shape · D2 direction (a), (b) ruled out, stage targets fixed, framed as
-   "when and why RL adds over SFT" · D3 val v2 = 200 now, test v2 = 500 later, bounded metric · D4 compare
-   model families with SFT only, after a bigger CP-SAT train set and a frozen prompt format · D5 Phase 2 later ·
-   D6 build the pipeline in stages, inference-only first · D7 `experiments/NN-name/` with fixed README +
-   `summary.json` · D8 probes long term, blog Fri Dec 18 · D9 deferred until the diagnosis ends (prompt-state
-   row before D4) · D10 McNemar + paired bootstrap in every comparison, primary outcome pre-registered.
-3. **This week (Dec 14–18):** test H1–H4 (H5 needs training, deferred), blog by Friday. Briefs:
-   `docs/plans/week-2026-12-14.md` (H1 CPU checks → val v2 200 → pass@k inference notebook → pass@k run → blog).
-4. **Next week:** first training fix chosen by the stage-1 result (one change only), per the D2 stage table.
+1. **H1 done (2026-12-20):** `experiments/12-h1-reward/` (PR #3, merged). Supported by the pre-registered rule
+   but weak: of SFT+RL's reward gain over SFT on test v1 (+0.084, 95% CI [−0.116, 0.283]), +0.060 is validity,
+   +0.024 improvement. Not the `END` shortcut (2 of 50). Coverage barely moved (gap closed: SFT 25%, SFT+RL 29%,
+   hillclimb 98%). One good move beats the +0.5 shortcut on 30/50 tasks, but only 18% of moves help: the
+   bottleneck looks like finding good moves, not the reward tiers. Measures carry-over to test, not learning.
+2. **Next: H2 + H3 together (one pass@k run).** Brief 3 (inference notebook, plan mode first) then Brief 4 (the
+   GPU run, 5-task timing check first). Plan: `docs/plans/step-11-passk.md`, now incl. 100 train tasks for H1.
+   H4 is answered by the power calculation; H5 needs training and stays open.
+3. **Schedule slipped:** the week plan (`docs/plans/week-2026-12-14.md`) had the blog on Fri Dec 18. Re-date the
+   blog (Brief 5) after the pass@k run.
+4. **Later, after every hypothesis H1–H5 is tested (owner):** save GRPO rollouts in the next GRPO run (H1
+   part 3, the reward split during training); candidate H6, train on broken input schedules. Both listed in
+   `docs/plans/redesign-todo.md`. Then the first training fix, one change only, per the D2 stage table.
+5. **Before making the repo public (D1):** check that `docs/reports/step-10-final.md`, `README.md` and
+   `docs/results.md` tell the same story as `LEARNINGS.md`. Decisions D1–D10 are in the Rethink tab.
+6. **Environment:** the project env is the conda env `rlvr` (`~/miniconda3/envs/rlvr/bin/python -m pytest -q`).
+   `scipy` is an optional `stats` extra (owner-approved 2026-12-19), installed there.
 
 ## How the work is organised (from Dec 14)
 
