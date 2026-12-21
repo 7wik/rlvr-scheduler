@@ -21,6 +21,8 @@ being wrong rather than to schedule better, and the next fix belongs in the rewa
 - **Data:** the saved `sft-only` and `sft+rl` rows of `docs/reports/final/tasks.jsonl` (50 test-v1 tasks each).
   The reward is the stored `breakdown.total`, from `TieredReward` with `reference: optimum`.
 - **Not done:** the brief's part (3), the reward split during GRPO training. GRPO rollouts were not saved.
+- **Scope:** this compares the two finished models on test tasks, so it measures what carried over to new tasks,
+  not what RL learned while training. The direct test of H1 is part (3), which needs saved GRPO rollouts.
 
 ### Reward split (used by the decision rule)
 
@@ -79,7 +81,8 @@ All numbers are from `summary.json`, written by `python scripts/h1_reward.py` (t
 | no-op (`END`) | 0 | 0.0 | 2 | 0.0 |
 | **mean reward** | | **0.124** | | **0.208** |
 
-Tasks move in both directions between SFT and SFT+RL. The most common moves are better → better (10),
+Each "A → B" below means: on that task, SFT's answer was A and SFT+RL's answer was B. The input schedule is
+valid on every task; "invalid" always describes a model's answer. Tasks move in both directions. The most common moves are better → better (10),
 invalid → better (6), invalid → invalid (4) and optimal → optimal (4). Broken → fixed: 9 tasks (6 invalid →
 better, 1 invalid → optimal, 1 invalid → same, 1 unparsed → worse). Fixed → broken: 5 tasks (2 optimal, 1 better,
 1 worse, 1 same → invalid). Only 2 SFT+RL answers are `END` (from better and optimal SFT answers).
@@ -118,20 +121,39 @@ Over the 50 test-v1 instances (sha256 checked), scoring every legal one-line `MO
 - on 17 of 50 tasks one move reaches the optimum (reward 1.0);
 - only 18% of legal single moves improve coverage at all, so a random single move rarely pays.
 
+### 5. Coverage (added after the first results; post hoc)
+
+The coverage score in effect per task (a broken answer leaves the published schedule in place; lower is
+better). "Gap closed" is the share of the total possible gain (published → CP-SAT) over the 50 tasks.
+
+| row | total score | gap closed | improved / unchanged / worse |
+| --- | --- | --- | --- |
+| published (no-op) | 5003.5 | 0% | 0 / 50 / 0 |
+| SFT | 4873.0 | 25.1% | 23 / 21 / 6 |
+| SFT+RL | 4851.5 | 29.3% | 28 / 15 / 7 |
+| hillclimb | 4496.5 | 97.7% | 50 / 0 / 0 |
+| CP-SAT | 4484.5 | 100% | 50 / 0 / 0 |
+
+Head to head, SFT+RL has better coverage on 19 tasks, SFT on 17, tie on 14. The totals include intervals
+before the reoptimization time, which no answer can change; that part cancels in "gap closed".
+
 ## Conclusion
 
 By the pre-registered rule H1 is supported: most of SFT+RL's small gain over SFT is in the validity part.
-Three things limit what that means:
+Four things limit what that means:
 
 1. **The gain itself is not distinguishable from zero** (Δ interval [−0.116, 0.283] on 50 tasks), so this
    describes one table, as the rule said it would.
 2. **It is not the `END` shortcut H1 describes.** SFT+RL wrote `END` only twice. The validity gain came mostly
-   from tasks that went from invalid to a valid improving answer (invalid → better: 6). The split credits the
+   from 6 tasks where SFT's answer was invalid and SFT+RL's answer was valid and better. The split credits the
    +0.5 of each such task to validity, by definition, even though the model also improved the schedule.
 3. **The prize is reachable.** One well-chosen move beats the shortcut on 30 of 50 tasks and is optimal on 17,
    but only 18% of single moves help. The reward does not make improving impossible; finding the right move is
    the hard part.
 
+4. **Coverage barely moved.** SFT+RL closes 29% of the possible gain against SFT's 25%, and wins 19 tasks to
+   17 head to head. RL made answers a little less broken; it did not make schedules meaningfully better.
+
 For next week: the evidence does not single out the invalid → `END` gap as the problem. A reward change is not
 ruled out, but this table does not make the case for it on its own. Part (3) of the brief (the split during GRPO
-training) would test H1 directly and needs saved rollouts: worth logging in the next GRPO run.
+training) would test H1 directly and needs saved rollouts: listed in `docs/plans/redesign-todo.md` for later.

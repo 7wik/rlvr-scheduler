@@ -26,6 +26,12 @@ whether the next lever is RL (more samples, filtering, reward) or ability (input
 
 rl-only is skipped (it answers END).
 
+**Also a train subset (added 2026-12-20, from experiment 12):** sft and sft+rl also sample on 100 train tasks
+(`train-000`..`train-099`), same settings. Both models trained on these (SFT on all 500 with the answer, 3 epochs;
+GRPO on about 400 prompts, once each), so this measures what training did, not carry-over. Used for H1 only:
+did RL shift these tasks toward "valid" or toward "improved"? SFT saw the answers, so its train numbers are
+inflated; read the sft+rl − sft gap with that in mind. Not used for any decision in section 5.
+
 ## 3. Sampling
 
 - n = **64** answers per task, temperature **1.0**, top_p 1.0, top_k 0, max_new_tokens 128: the GRPO training

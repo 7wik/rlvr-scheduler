@@ -209,6 +209,28 @@ def main() -> None:
                       "share_of_legal_moves_improving": sum(s["n_improving"] for s in single)
                       / sum(s["n_legal"] for s in single)}
 
+    # 5. coverage (added after the first results, owner-approved): the score in effect per task, where a
+    # broken answer leaves the published schedule in place. Lower is better.
+    before = {t: rows["noop"][t]["breakdown"]["score_after"] for t in ids}
+    opt = {t: rows["cpsat"][t]["breakdown"]["score_after"] for t in ids}
+    total_gap = sum(before[t] - opt[t] for t in ids)
+
+    def in_effect(name, t):
+        v, _ = split(rows[name][t]["breakdown"])
+        return rows[name][t]["breakdown"]["score_after"] if v == 0 else before[t]
+
+    coverage = {}
+    for name in ("noop", B, A, "hillclimb", "cpsat"):
+        s = {t: in_effect(name, t) for t in ids}
+        coverage[name] = {"total_score": sum(s.values()),
+                          "share_of_gap_closed": sum(before[t] - s[t] for t in ids) / total_gap,
+                          "n_improved": sum(s[t] < before[t] for t in ids),
+                          "n_unchanged": sum(s[t] == before[t] for t in ids),
+                          "n_worse": sum(s[t] > before[t] for t in ids)}
+    coverage["head_to_head"] = {f"{A} better": sum(in_effect(A, t) < in_effect(B, t) for t in ids),
+                                "tie": sum(in_effect(A, t) == in_effect(B, t) for t in ids),
+                                f"{B} better": sum(in_effect(A, t) > in_effect(B, t) for t in ids)}
+
     summary = {"experiment": "12-h1-reward", "post_hoc": True, "n_tasks": n, "rows": [B, A],
                "source": str(TASKS_JSONL.relative_to(ROOT)),
                "decision_rule": "supported iff delta > 0 and dv > dq; not supported iff delta > 0 and dv <= dq; "
@@ -216,11 +238,13 @@ def main() -> None:
                "obs1_reward_by_bin": bins, "obs1_bin_moves": dict(moves.most_common()),
                "obs2_reward_split": split_out,
                "obs3_prize_vs_shortcut": {"summary": prize_summary, "per_task": prize},
-               "obs4_best_single_move": {"summary": single_summary, "per_task": single}}
+               "obs4_best_single_move": {"summary": single_summary, "per_task": single},
+               "obs5_coverage": coverage}
     (OUT_DIR / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps({k: summary[k] for k in ("obs1_reward_by_bin", "obs1_bin_moves", "obs2_reward_split")}, indent=2))
     print(json.dumps(prize_summary, indent=2))
     print(json.dumps(single_summary, indent=2))
+    print(json.dumps(coverage, indent=2))
 
 
 if __name__ == "__main__":
