@@ -24,6 +24,10 @@ One sampling run answers two hypotheses (Rethink tab):
     trained on all 500 with the answer (3 epochs), so SFT's numbers here are inflated; GRPO saw ~400 prompts once.
   - `data/intraday-v2/val.jsonl`, all 200 tasks: the judging set (D3).
   - Test sets are not touched.
+- **GPU budget (2026-12-21, owner):** the 5-task timing check measured about 29 s per task (64 answers),
+  4.79 T4-hours projected for both models (~2.4 h wall clock, GPUs in parallel), over the brief's 2-hour
+  estimate. Budget raised to 5.5 T4-hours rather than cutting n, tasks or precision, so the committed setup
+  and decision rules stay as they are.
 - **Raw samples** stay out of git (`results/passk/`); `summary.json` here holds the numbers.
 
 ### Definitions
