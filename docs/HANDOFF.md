@@ -1,4 +1,4 @@
-# Handoff: where the RLVR project stands (updated Dec 22, 2026)
+# Handoff: where the RLVR project stands (updated Dec 23, 2026)
 
 Read this first in any new chat or Claude Code session. Keep it to about one page of **current state**: where
 things are, next actions, rules. History lives in git, the decision log (Rethink tab) and `experiments/`.
@@ -59,10 +59,12 @@ and commit it on wrap-up; Satwik runs `git pull` before starting work in Claude 
      candidate H6 (broken input schedules); the one-click Kaggle pipeline at the first training run.
    - **Exp 13 review nits** (ultrareview: resume, timing regex, report guards) not fixed ("let's not overkill");
      model names and task counts were checked by hand at report time instead.
-4. **Next: stage 1 of [`docs/plans/next-experiments.md`](plans/next-experiments.md).** First Brief 0b (shared
-   code, CPU: `passk report` for any two models, and a two-GPU Kaggle job). Then exp 14 (GPU 0) and exp 15
-   (GPU 1) together, each on its own branch and PR. Stop after stage 1: the plan's "After stage 1" table picks
-   the follow-up. The blog draft (week plan's Brief 5) is not scheduled yet; the owner picks when.
+4. **Next: stage 1 of [`docs/plans/next-experiments.md`](plans/next-experiments.md).** Brief 0b is done (PR #8):
+   `passk report --compare NEW=BASE` (default output byte-identical to exp 13's), and the notebook's
+   `JOB = 'pair'` (one command per T4 from its own branch, set in `PAIR`; one lane failing doesn't stop the
+   other; no timing logic: run once with `--limit 5` commands, then the full run). No new tests for it (owner:
+   keep it simple). Next: exp 14 (GPU 0) and exp 15 (GPU 1), each on its own branch and PR, then stop: the plan's
+   "After stage 1" table picks the follow-up. The blog draft (week plan's Brief 5) is not scheduled yet.
 5. **Idea, not decided:** difficulty filtering for GRPO should use the half or optimal bar: on "improved", 99 of
    100 train tasks are "sometimes" (exp 13).
 6. **Environment:**
