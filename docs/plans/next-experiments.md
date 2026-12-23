@@ -63,7 +63,10 @@ Every fix is compared with the same baseline: exp 13's `sft`, today's prompt, 50
 
 > Read CLAUDE.md, docs/HANDOFF.md and docs/plans/next-experiments.md first. Plan mode: show me a short plan and wait
 > for my approval. Work on a new branch and open a PR; I merge.
-> - Tests first, by a separate test-writer sub-agent. Never edit a test to make it pass.
+> - From exp 15 on (owner, 2026-12-23): the experiment is one notebook in `experiments/NN-name/` that imports the
+>   existing reward, codec and sampling code. No new `src/` modules and no new tests, unless shared code changes
+>   (then tests first, by a test-writer; never edit a test to make it pass). Show me about 10 example inputs and
+>   outputs before the GPU run instead.
 > - Create `experiments/NN-name/README.md` with goal, setup and decision rule, and commit it BEFORE any run.
 > - Do not change `interfaces.py`. Do not edit or regenerate `data/intraday-v1/` or `data/intraday-v2/`; check sha256 first.
 > - Never read, sample or score a test split.
@@ -146,7 +149,8 @@ Limit to state in each README: one training seed, so a small gain could be train
 > results; the table "After stage 1" in this file is a guide.
 >
 > State this limit: passing means the skill is learnable alone with 500 examples, not that the SFT model uses it.
-> Code goes in a new module with its own tests; the generator and grader must be tested on CPU before any GPU run.
+> Code: one script, `src/rlvr_scheduler/skillcheck.py` (written before the lighter rule; kept as it is), no test suite.
+> The generator and grader are checked on CPU before any GPU run by showing 10 example questions and answers per skill.
 
 ---
 
@@ -161,8 +165,9 @@ Limit to state in each README: one training seed, so a small gain could be train
 > ```
 > (nothing after the numbers when required = working; explain + and - in the queue header line)
 >
-> - Make it a codec option in the config (e.g. `prompt: v1 | details`). The default stays byte-identical to today's
->   prompt, so old checkpoints still reproduce; a test pins this.
+> - Add the detail in the experiment's notebook, by wrapping the codec's prompt, so the codec itself is unchanged.
+>   (If it has to become a codec option instead, that is a shared-code change: the default stays byte-identical to
+>   today's prompt and a test pins it.)
 > - The detail is computed from the question only, never from the CP-SAT answer, and appears in training and evaluation.
 > - The prompt gets longer: measure tokens and raise `max_length` if needed (2304 now; longest example 2,018). Never truncate.
 > - Retrain SFT on the same 500 v1 train tasks with the same recipe, then sample val v2.
