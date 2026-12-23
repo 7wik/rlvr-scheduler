@@ -32,6 +32,8 @@ that limit make RL useful?
 
 ### After stage 1: what to run next
 
+A guide, not an automatic rule: exp 14 reports all six skills and the owner picks (2026-12-23).
+
 | exp 15 (shared rule below) | exp 14 | next |
 |---|---|---|
 | helped | anything | exp 18 on the exp 15 model |
@@ -138,10 +140,10 @@ Limit to state in each README: one training seed, so a small gain could be train
 > 500 questions (one per v1 train task). Test greedily on 200 questions (one per val v2 task). Six short runs, one after another on GPU 0.
 > Also report a simple baseline per skill (e.g. always the most common answer, or a random legal choice).
 >
-> **Decision rule (draft, I approve it in the plan):** a skill is *missing* if accuracy is under 80%. If accuracy is
-> within 10 points of the simple baseline, call it *not learned at all*. If P1 is missing, stop: the setup is
-> suspect. Otherwise report the first missing skill; the table "After stage 1" in this file says what
-> comes next.
+> **Decision rule (changed 2026-12-23, owner: not a gating experiment):** run and report all six skills side by side.
+> Per skill: *missing* if accuracy is under 80%, *not learned at all* if also within 10 points of the simple baseline.
+> P1 under 80% is flagged "setup suspect" but does not stop the experiment. The owner picks stage 2 from all six
+> results; the table "After stage 1" in this file is a guide.
 >
 > State this limit: passing means the skill is learnable alone with 500 examples, not that the SFT model uses it.
 > Code goes in a new module with its own tests; the generator and grader must be tested on CPU before any GPU run.
