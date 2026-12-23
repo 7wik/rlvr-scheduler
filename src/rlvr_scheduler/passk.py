@@ -5,6 +5,7 @@ Two commands:
     python -m rlvr_scheduler.passk sample <config> [--limit N]     # GPU for HF models; appends samples.jsonl
     python -m rlvr_scheduler.passk report --samples sft=PATH --samples sft+rl=PATH \\
         --data train=PATH --data val=PATH [--out experiments/13-passk-h2-h3/summary.json]   # CPU
+        [--compare NEW=BASE ...] [--experiment NAME]   # any pairs; default sft+rl - sft
 
 Definitions and decision rules: experiments/13-passk-h2-h3/README.md. `sample` is resumable: tasks already in
 samples.jsonl are skipped, so a crashed or timed-out Kaggle run continues where it stopped.
@@ -227,7 +228,28 @@ def _hillclimb(data_path: str) -> dict[str, float]:
     return out
 
 
-def report(samples: dict[str, str], data: dict[str, str], out_path: str) -> dict:
+def _compare(by: dict, new: str, base: str) -> dict:
+    """NEW - BASE per split, paired by task, with bootstrap CIs. Splits whose task sets differ are skipped."""
+    out = {}
+    for split in sorted({s for _, s in by}):
+        a, b = by.get((new, split)), by.get((base, split))
+        if not a or not b or set(a) != set(b):
+            continue
+        ids = sorted(a)
+        comp = {}
+        for o in OUTCOMES:
+            for k in (1, 64):
+                d = [a[t]["pass"][o][k] - b[t]["pass"][o][k] for t in ids]
+                comp[f"pass@{k} {o}"] = {"mean": _mean(d), "ci95": _ci95(d)}
+        d = [a[t]["u"][4] - b[t]["u"][4] for t in ids]
+        comp["u_4"] = {"mean": _mean(d), "ci95": _ci95(d)}
+        out[split] = comp
+    return out
+
+
+def report(samples: dict[str, str], data: dict[str, str], out_path: str,
+           compare: list[tuple[str, str]] | None = None, experiment: str = "13-passk-h2-h3") -> dict:
+    """compare: (NEW, BASE) pairs -> comparisons["NEW - BASE"][split]. None (exp 13): sft+rl - sft -> comparisons[split]."""
     by = {}   # (model, split) -> {task_id: stats}
     for model, path in samples.items():
         for line in Path(path).read_text().splitlines():
@@ -235,7 +257,10 @@ def report(samples: dict[str, str], data: dict[str, str], out_path: str) -> dict
                 rec = json.loads(line)
                 by.setdefault((model, rec["split"]), {})[rec["task_id"]] = task_stats(rec)
 
-    summary: dict[str, Any] = {"experiment": "13-passk-h2-h3", "models": {}, "comparisons": {}, "verdicts": {}}
+    for new, base in compare or []:
+        if new not in samples or base not in samples:
+            raise SystemExit(f"--compare {new}={base}: both models must be given with --samples")
+    summary: dict[str, Any] = {"experiment": experiment, "models": {}, "comparisons": {}, "verdicts": {}}
     for (model, split), st in sorted(by.items()):
         summary["models"].setdefault(model, {})[split] = summarize(list(st.values()))
     for split, path in data.items():
@@ -243,21 +268,12 @@ def report(samples: dict[str, str], data: dict[str, str], out_path: str) -> dict
         ids = {t for (m, s), st in by.items() if s == split for t in st}
         summary.setdefault("hillclimb_mean_improvement", {})[split] = _mean([hc[t] for t in sorted(ids)])
 
-    # SFT+RL - SFT, paired by task, with bootstrap CIs
-    if {"sft", "sft+rl"} <= set(samples):
-        for split in sorted({s for _, s in by}):
-            a, b = by.get(("sft+rl", split)), by.get(("sft", split))
-            if not a or not b or set(a) != set(b):
-                continue
-            ids = sorted(a)
-            comp = {}
-            for o in OUTCOMES:
-                for k in (1, 64):
-                    d = [a[t]["pass"][o][k] - b[t]["pass"][o][k] for t in ids]
-                    comp[f"pass@{k} {o}"] = {"mean": _mean(d), "ci95": _ci95(d)}
-            d = [a[t]["u"][4] - b[t]["u"][4] for t in ids]
-            comp["u_4"] = {"mean": _mean(d), "ci95": _ci95(d)}
-            summary["comparisons"][split] = comp
+    # Paired differences with bootstrap CIs. Default (exp 13): SFT+RL - SFT, keyed by split only.
+    if compare:
+        for new, base in compare:
+            summary["comparisons"][f"{new} - {base}"] = _compare(by, new, base)
+    elif {"sft", "sft+rl"} <= set(samples):
+        summary["comparisons"] = _compare(by, "sft+rl", "sft")
 
     sft = summary["models"].get("sft", {})
     if "train" in sft:
@@ -287,10 +303,13 @@ def main(argv: list[str]) -> int:
     r.add_argument("--samples", action="append", required=True, help="MODEL=path/to/samples.jsonl")
     r.add_argument("--data", action="append", default=[], help="SPLIT=path/to/data.jsonl (for hillclimb)")
     r.add_argument("--out", default="experiments/13-passk-h2-h3/summary.json")
+    r.add_argument("--compare", action="append", default=[], help="NEW=BASE: report NEW - BASE (repeatable)")
+    r.add_argument("--experiment", default="13-passk-h2-h3", help="name written into summary.json")
     args = ap.parse_args(argv)
     if args.cmd == "sample":
         return sample(yaml.safe_load(open(args.config)), args.limit)
-    summary = report(_pairs(args.samples), _pairs(args.data), args.out)
+    compare = [tuple(c.split("=", 1)) for c in args.compare]
+    summary = report(_pairs(args.samples), _pairs(args.data), args.out, compare or None, args.experiment)
     print(json.dumps(summary["verdicts"], indent=2))
     return 0
 
