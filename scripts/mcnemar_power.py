@@ -9,6 +9,8 @@ ALPHA = 0.05
 
 def reject_region(nd):
     # b values for which the two-sided exact McNemar test rejects
+    if nd == 0:  # no discordant pairs: the test cannot reject (scipy >= 1.17 refuses binomtest with n = 0)
+        return np.array([False])
     return np.array([binomtest(k, nd, 0.5).pvalue <= ALPHA for k in range(nd + 1)])
 
 _cache = {}

@@ -11,11 +11,12 @@ and spare staff, convert clock times to intervals, and predict each move's effec
 `interfaces.py` and the prompt change only with the owner's approval (a prompt change means retraining).
 
 ## 0. Close Phase 1 (by Fri Dec 11)
-- [ ] Step-10 report written around "firm" vs "not shown" (paired CIs as headline; McNemar tables post hoc)
-- [ ] `docs/reports/final/post_hoc_mcnemar.md`: 4 outcomes x 7 pairs, Bonferroni noted
-- [ ] `docs/results.md`: test first, val relabelled as development; note mean improvement is unbounded below
-- [ ] README rewritten as a diagnostic study; DESIGN.md carry-over table filled
-- [ ] Commit (not `notebook78b612b1ce.ipynb`), push, make the repo public
+- [x] Step-10 report written around "firm" vs "not shown" (paired CIs as headline; McNemar tables post hoc)
+- [x] Post hoc McNemar with Bonferroni noted: done in `docs/reports/final/post_hoc_analysis.md` (no separate file)
+- [x] `docs/results.md`: test first, val relabelled as development; note mean improvement is unbounded below
+- [x] README rewritten as a diagnostic study; DESIGN.md carry-over table filled
+- [ ] Commit (not `notebook78b612b1ce.ipynb`), push, make the repo public. Committed and pushed; **public: yes,
+      as a separate task later (owner, 2026-12-22)**, after a check for secrets and stray files
 
 ## Infrastructure: one notebook, one click (before step 11; applies to every later step)
 **Requirement (owner):** upload once, press Run All, come back to the results. No editing cells, no
@@ -51,16 +52,21 @@ downloading/re-uploading checkpoints or outputs between jobs.
 - [ ] Tests for the stage runner (order, skip-if-done, stop-on-gate-failure) with a mock policy, on CPU
 
 ## 1. Fix the measurement first (before any new model)
-- [ ] New frozen data `intraday-v2`: train 1000+, val 200, test 500 (sha256); v1 test stays as a historical check
-- [ ] Bounded headline metric: improvement capped at -0.4 (as the reward), plus % improved and % made worse
-- [ ] Power check: the smallest difference in % improved that val 200 / test 500 can detect
+- [ ] New frozen data `intraday-v2`: train 1000+, val 200, test 500 (sha256); v1 test stays as a historical check.
+      Val 200 done (2026-12-15); train and test still to build
+- [x] Bounded headline metric: improvement capped at -0.4 (as the reward), plus % improved and % made worse
+- [x] Power check: the smallest difference in % improved that val 200 / test 500 can detect
+      (`scripts/mcnemar_power.py`: about 13 points at 200, 8 at 500). H4 write-up parked and not in the blog
+      (owner, 2026-12-22)
 - [ ] Pre-register the test comparisons and the primary metric in the plan before training
 - [ ] Re-run SFT-only on v2 as the new baseline
 
 ## 2. Can the models ever solve it? Then which step fails? (val v2)
-- [ ] Step 11 pass@k diagnostic (`docs/plans/step-11-passk.md`): 200-task dev set, n=64 samples per task,
-      pass@1..64, never/sometimes/always bins, signal share for G=4/8/16, best-of-64; decision table fixed first
-- [ ] Difficulty filtering for the next GRPO run: keep train tasks the SFT model solves sometimes (0 < p < 1)
+- [x] Step 11 pass@k diagnostic (`docs/plans/step-11-passk.md`): 200-task dev set, n=64 samples per task,
+      pass@1..64, never/sometimes/always bins, signal share for G=4/8/16, best-of-64; decision table fixed first.
+      Done: `experiments/13-passk-h2-h3/` (2026-12-21)
+- [ ] Difficulty filtering for the next GRPO run: keep train tasks the SFT model solves sometimes (0 < p < 1).
+      Exp 13: on "improved", 99 of 100 train tasks are "sometimes", so filter on the half or optimal bar
 - [ ] P1: list the short slots
 - [ ] P2: which movable activities overlap a given slot
 - [ ] P3: which slots have spare staff
