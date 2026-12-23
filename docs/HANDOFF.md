@@ -45,20 +45,24 @@ and commit it on wrap-up; Satwik runs `git pull` before starting work in Claude 
    - **H4 parked:** the power calculation (`scripts/mcnemar_power.py`) stays out of the blog; no experiment
      write-up for now. Its conclusion: the 50-task Phase 1 test had about 15% power for a real +10-point gain
      (200 tasks: 59%, 500: 95%), so "not distinguishable" is weak evidence either way.
-   - **Blog (Brief 5):** H1–H3 with results; H5 listed as "open, skill check next". Re-date it (was Dec 18).
+   - **Blog (week plan's Brief 5):** H1–H3 with results; H5 listed as "open, skill check next". Re-date it (was Dec 18).
    - **Repo public (D1):** yes, as a separate task later, after a check for secrets and stray files. Docs consistency (step-10 report,
      README, `docs/results.md` vs `LEARNINGS.md`): no leftover "RL fixes validity" found (2026-12-21).
-   - **Experiment order:** exp 14 = skill check (probes P1–P6); exp 15 = spare and missing staff in the prompt.
-     Exps 14–18 come before new data: they keep the 500 v1 train tasks, so they compare with exp 13's `sft`.
-     Experiment numbers are not used for the H4 write-up.
+   - **Experiment order:** [`docs/plans/next-experiments.md`](plans/next-experiments.md) (agreed 2026-12-23).
+     Stage 1: exp 14 = skill check (probes P1–P6), exp 15 = spare and missing staff in the prompt, in parallel.
+     Stage 2, one of them, picked by stage 1: exp 16 = short samples, exp 17 = working steps (H5). Stage 3,
+     only once a fix helped: exp 18 = GRPO on the fixed model, saving rollouts. Exps 14–18 come before new data:
+     they keep the 500 v1 train tasks, so they compare with exp 13's `sft`. Experiment numbers are not used for
+     the H4 write-up.
    - **Later list:** v2 train/test + SFT baseline, constrained decoding, training-signal changes, the rest of
      the input changes, scale / final test v2 / Phase 2. Also later: save GRPO rollouts in the next GRPO run;
      candidate H6 (broken input schedules); the one-click Kaggle pipeline at the first training run.
    - **Exp 13 review nits** (ultrareview: resume, timing regex, report guards) not fixed ("let's not overkill");
      model names and task counts were checked by hand at report time instead.
-4. **Next (owner picks the order):** exp 14, the skill check (probes P1–P6), or the blog draft (Brief 5).
-   **Brief 0 is pending:** the owner's plan file with Brief 0 and exps 14–18 did not reach the 2026-12-22
-   session; add it to `docs/plans/` and record exps 16–18 here when it arrives (PR #6 has only exps 14–15).
+4. **Next: stage 1 of [`docs/plans/next-experiments.md`](plans/next-experiments.md).** First Brief 0b (shared
+   code, CPU: `passk report` for any two models, and a two-GPU Kaggle job). Then exp 14 (GPU 0) and exp 15
+   (GPU 1) together, each on its own branch and PR. Stop after stage 1: the plan's "After stage 1" table picks
+   the follow-up. The blog draft (week plan's Brief 5) is not scheduled yet; the owner picks when.
 5. **Idea, not decided:** difficulty filtering for GRPO should use the half or optimal bar: on "improved", 99 of
    100 train tasks are "sometimes" (exp 13).
 6. **Environment:**

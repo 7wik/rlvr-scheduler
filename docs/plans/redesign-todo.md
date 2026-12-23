@@ -62,6 +62,7 @@ downloading/re-uploading checkpoints or outputs between jobs.
 - [ ] Re-run SFT-only on v2 as the new baseline
 
 ## 2. Can the models ever solve it? Then which step fails? (val v2)
+**Now planned in [`next-experiments.md`](next-experiments.md):** the probes are exp 14, the skill check (P1–P6, stage 1).
 - [x] Step 11 pass@k diagnostic (`docs/plans/step-11-passk.md`): 200-task dev set, n=64 samples per task,
       pass@1..64, never/sometimes/always bins, signal share for G=4/8/16, best-of-64; decision table fixed first.
       Done: `experiments/13-passk-h2-h3/` (2026-12-21)
@@ -75,6 +76,8 @@ downloading/re-uploading checkpoints or outputs between jobs.
 - [ ] Write up: the first failing probe decides where to intervene
 
 ## 3. Make the input computable (one change per run)
+**Now planned in [`next-experiments.md`](next-experiments.md):** spare and missing staff per slot is exp 15 (stage 1); the other
+input changes stay on the later list.
 - [ ] Mark spare staff (+1, +2) as well as shortages
 - [ ] Slot numbers alongside (or instead of) clock times
 - [ ] Per movable activity: current slots and allowed start slots
@@ -86,9 +89,12 @@ downloading/re-uploading checkpoints or outputs between jobs.
 - [ ] Re-run GRPO on top; does improvement move now?
 
 ## 5. Scratchpad: programmatic reasoning traces
+**Now planned in [`next-experiments.md`](next-experiments.md):** this is exp 17, working steps (H5, stage 2 option).
 - [ ] Generate traces from the solver's answer (short slot -> overlapping activity -> spare slot -> MOVE)
 - [ ] SFT on traces + answer; GRPO rewards the final answer only; raise max_new_tokens
 - [ ] Compare with step 3/4's best on val
+- [ ] Exp 16, short samples (the data half of H5, stage 2 option): SFT on 500 v1 train + 1,000 short tasks
+      (2–3 agents, 1 queue, 1–2-move optimum) vs + 1,000 full-size tasks; see `next-experiments.md`, Brief 3
 
 ## 6. If needed: one move at a time
 - [ ] Environment: one MOVE, return the updated curve, repeat until END
