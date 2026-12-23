@@ -15,8 +15,8 @@ picks stage 2 from all six results; the plan's "After stage 1" table is a guide,
 
 ## Setup
 
-- **Compute:** GPU 0 of the Kaggle pair job, six short SFT runs one after another (brief estimate ~2 T4-hours,
-  budget 2.5; a timing check runs first). Questions, grading and the report run on the Mac (CPU).
+- **Compute:** GPU 0 of the Kaggle pair job, six short SFT runs one after another (brief estimate ~2 T4-hours).
+  No budget cap (owner, 2026-12-23): the run prints its projected total after each skill and runs to the end. Questions, grading and the report run on the Mac (CPU).
 - **Data:** `data/intraday-v1/train.jsonl` (500 tasks, sha256 `76806d12…`) for training, `data/intraday-v2/val.jsonl`
   (200 tasks, sha256 `d07918ac…`) for testing; both checked before use. No test split is read.
 - **Model:** for each skill, a fresh LoRA on base Qwen2.5-0.5B (not the Phase 1 SFT model), with the Phase 1 SFT

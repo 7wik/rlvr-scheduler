@@ -6,7 +6,7 @@ SFT recipe, epoch 3 kept) and tested greedily on one question per val v2 task. A
 reoptimizer's own code: `_productive` (the scorer's count of working staff), the codec's decode/apply and the
 tiered reward (validator + scorer). Setup and reading rule: experiments/14-skill-check/README.md.
 
-    python -m rlvr_scheduler.skillcheck run <config> [--timing]     # GPU: train + test each skill
+    python -m rlvr_scheduler.skillcheck run <config> [--timing]     # GPU: train + test each skill (prints timing)
     python -m rlvr_scheduler.skillcheck report <config> --pred-dir DIR [--out ...summary.json]   # CPU
 
 Everything above `run` needs no torch, so questions and grading run on the Mac.
@@ -292,16 +292,13 @@ def run(cfg: dict, timing: bool) -> int:
         info = _train_and_test(cfg, skill, train, val, out, 1 if timing else cfg["recipe"]["epochs"], timing, targets)
         (out / "done.json").write_text(json.dumps(info) + "\n")
         print(f"{skill}: {info}", flush=True)
-        if timing:
-            per_ex = info["train_s"] / info["n_train"]          # per example per epoch
-            per_q = info["test_s"] / info["n_test"]
-            epochs = cfg["recipe"]["epochs"]
-            hours = len(SKILLS) * (500 * epochs * per_ex + 200 * per_q) / 3600
-            print(f"TIMING skillcheck: {per_ex:.2f} s per train example per epoch, {per_q:.2f} s per test "
-                  f"question -> projected {hours:.2f} GPU-hours for all six skills (budget {cfg['budget_t4_hours']})")
-            if hours > cfg["budget_t4_hours"]:
-                print("over budget: stop and ask the owner before the full run")
-                return 3
+        # Timing (printed, never a stop: owner removed the GPU budget cap for exp 14, 2026-12-23).
+        epochs = cfg["recipe"]["epochs"]
+        per_ex = info["train_s"] / (info["n_train"] * info["epochs"])     # per example per epoch
+        per_q = info["test_s"] / info["n_test"]
+        hours = len(SKILLS) * (500 * epochs * per_ex + 200 * per_q) / 3600
+        print(f"TIMING skillcheck ({skill}): {per_ex:.2f} s per train example per epoch, {per_q:.2f} s per test "
+              f"question -> projected {hours:.2f} GPU-hours for all six skills", flush=True)
     return 0
 
 

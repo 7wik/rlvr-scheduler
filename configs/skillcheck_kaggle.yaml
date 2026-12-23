@@ -3,7 +3,7 @@
 # kept. Train on v1 train, test greedily on val v2. Never a test split.
 device: cuda
 output_dir: /kaggle/working/results/exp14
-budget_t4_hours: 2.5
+# No GPU budget cap (owner, 2026-12-23): the run prints its projected total and runs to the end.
 train: {path: data/intraday-v1/train.jsonl, sha256: 76806d12202778bfbefe92dc7ebf69ef24d5096404cb26684bdef0b62a509018}
 val:   {path: data/intraday-v2/val.jsonl,   sha256: d07918ac2f46d9934b3956f2c2530f543ff3907ee0dc8c11ffdf308fd445d02d}
 recipe:
