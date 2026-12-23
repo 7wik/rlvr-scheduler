@@ -56,9 +56,12 @@ and commit it on wrap-up; Satwik runs `git pull` before starting work in Claude 
      candidate H6 (broken input schedules); the one-click Kaggle pipeline at the first training run.
    - **Exp 13 review nits** (ultrareview: resume, timing regex, report guards) not fixed ("let's not overkill");
      model names and task counts were checked by hand at report time instead.
-4. **Idea, not decided:** difficulty filtering for GRPO should use the half or optimal bar: on "improved", 99 of
+4. **Next (owner picks the order):** exp 14, the skill check (probes P1–P6), or the blog draft (Brief 5).
+   **Brief 0 is pending:** the owner's plan file with Brief 0 and exps 14–18 did not reach the 2026-12-22
+   session; add it to `docs/plans/` and record exps 16–18 here when it arrives (PR #6 has only exps 14–15).
+5. **Idea, not decided:** difficulty filtering for GRPO should use the half or optimal bar: on "improved", 99 of
    100 train tasks are "sometimes" (exp 13).
-5. **Environment:**
+6. **Environment:**
    - The project env is the conda env `rlvr` (`~/miniconda3/envs/rlvr/bin/python -m pytest -q`). `scipy` is an
      optional `stats` extra (owner-approved 2026-12-19), installed there (1.17).
    - `scripts/mcnemar_power.py` crashed on scipy 1.17 (`binomtest` refuses n = 0 discordant pairs); fixed with a
