@@ -22,7 +22,7 @@ picks stage 2 from all six results; the plan's "After stage 1" table is a guide,
 - **Model:** for each skill, a fresh LoRA on base Qwen2.5-0.5B (not the Phase 1 SFT model), with the Phase 1 SFT
   recipe: 3 epochs (epoch 3 kept, no checkpoint picking), lr 2e-4, warmup 0.1, batch 2 × accumulation 4,
   LoRA r 16 / alpha 32 / dropout 0.05 on all linear layers, max_length 2304 (never truncated), loss on the
-  answer only, fp16 mixed precision, seed 0. Tested greedily, max_new_tokens 128 (the longest P1 answer is ~137 characters).
+  answer only, fp16 mixed precision, seed 0. Tested greedily, max_new_tokens 160 (P1 answers list up to 24 times; the run checks every target fits).
 - **Questions:** the normal task prompt (rules, queues, agents) with its last line (the MOVE answer instruction)
   replaced by the skill question and a one-line answer format. One question per task and skill; which queue,
   slot or activity is asked is drawn with a seed made from the task id and the skill, so it repeats.

@@ -221,7 +221,7 @@ def baseline_answers(train: list[dict], val: list[dict]) -> list[str]:
 
 # ---------------------------------------------------------------- GPU: train and test one skill
 def _train_and_test(cfg: dict, skill: str, train: list[dict], val: list[dict], out: Path,
-                    epochs: int, timing: bool) -> dict:
+                    epochs: int, timing: bool, targets: list[str]) -> dict:
     import torch
     from datasets import Dataset
     from peft import LoraConfig, get_peft_model
@@ -233,6 +233,12 @@ def _train_and_test(cfg: dict, skill: str, train: list[dict], val: list[dict], o
     policy = HFPolicy(model=QWEN_05B[0], revision=QWEN_05B[1], device=cfg["device"], dtype="float32",
                       max_new_tokens=r["max_new_tokens"], batch_size=r["test_batch_size"], name="qwen-0.5b")
     eos = policy.tokenizer.eos_token
+    # Every answer must fit in max_new_tokens (counted with the end-of-turn token), or tests would cut it off.
+    # every train and val target of this skill (not only the cut-down timing set), counted with the eos token
+    n_long, longest = max((len(policy.tokenizer(t + eos)["input_ids"]), t) for t in targets)
+    print(f"{skill}: longest target {n_long} tokens (max_new_tokens {r['max_new_tokens']}): {longest!r}", flush=True)
+    if n_long > r["max_new_tokens"]:
+        raise SystemExit(f"{skill}: a target needs {n_long} tokens > max_new_tokens {r['max_new_tokens']}")
     examples = [{"prompt": policy.format_prompt(x["prompt"]), "completion": x["target"] + eos} for x in train]
     for i, ex in enumerate(examples):    # never truncate, as in trainers/sft.py
         n = len(policy.tokenizer(ex["prompt"] + ex["completion"])["input_ids"])
@@ -270,7 +276,7 @@ def run(cfg: dict, timing: bool) -> int:
     train_tasks = load_tasks(cfg["train"]["path"], cfg["train"]["sha256"])
     val_tasks = load_tasks(cfg["val"]["path"], cfg["val"]["sha256"])
     root = Path(cfg["output_dir"]) / ("timing" if timing else "")
-    for skill in (["P5"] if timing else SKILLS):     # P5: longest answers to check, a fair timing sample
+    for skill in (["P1"] if timing else SKILLS):     # P1: the longest answers (up to 24 times)
         out = root / skill
         if (out / "done.json").exists():
             print(f"{skill}: done already, skipped")
@@ -278,10 +284,12 @@ def run(cfg: dict, timing: bool) -> int:
         out.mkdir(parents=True, exist_ok=True)
         t0 = time.time()
         train, val = build(train_tasks, skill), build(val_tasks, skill)
+        targets = [x["target"] for x in train + val]     # all checked against max_new_tokens
         print(f"{skill}: {len(train)} train / {len(val)} val questions built in {time.time() - t0:.0f} s", flush=True)
-        if timing:
-            train, val = train[:40], val[:5]
-        info = _train_and_test(cfg, skill, train, val, out, 1 if timing else cfg["recipe"]["epochs"], timing)
+        if timing:     # time on the 40 longest train examples and the 5 longest-answer val questions
+            train = sorted(train, key=lambda x: -len(x["target"]))[:40]
+            val = sorted(val, key=lambda x: -len(x["target"]))[:5]
+        info = _train_and_test(cfg, skill, train, val, out, 1 if timing else cfg["recipe"]["epochs"], timing, targets)
         (out / "done.json").write_text(json.dumps(info) + "\n")
         print(f"{skill}: {info}", flush=True)
         if timing:
