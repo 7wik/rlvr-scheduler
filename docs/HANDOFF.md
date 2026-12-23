@@ -1,4 +1,4 @@
-# Handoff: where the RLVR project stands (updated Dec 20, 2026)
+# Handoff: where the RLVR project stands (updated Dec 22, 2026)
 
 Read this first in any new chat or Claude Code session. Keep it to about one page of **current state**: where
 things are, next actions, rules. History lives in git, the decision log (Rethink tab) and `experiments/`.
@@ -41,16 +41,33 @@ and commit it on wrap-up; Satwik runs `git pull` before starting work in Claude 
    reaches 0.84 of the possible improvement (hillclimb 0.97). Post hoc: `out_of_range` is 94% of parse errors;
    invalid answers are mostly 1 violation; RL's gain is keeping multi-move answers valid. The rule's next step
    for "both": input changes first, then re-measure. The sampling is chunked 4 × 16 after a T4 out-of-memory stop.
-3. **Next: H4, then H5.** H4 is answered by the power calculation; H5 needs training (candidates from exp 13:
-   reward weighted toward improvement, bigger G, longer training; one change at a time). Re-date the blog
-   (Brief 5): the week plan had it on Fri Dec 18.
-4. **Later, after every hypothesis H1–H5 is tested (owner):** save GRPO rollouts in the next GRPO run (H1
-   part 3, the reward split during training); candidate H6, train on broken input schedules. Both listed in
-   `docs/plans/redesign-todo.md`. Then the first training fix, one change only, per the D2 stage table.
-5. **Before making the repo public (D1):** check that `docs/reports/step-10-final.md`, `README.md` and
-   `docs/results.md` tell the same story as `LEARNINGS.md`. Decisions D1–D10 are in the Rethink tab.
-6. **Environment:** the project env is the conda env `rlvr` (`~/miniconda3/envs/rlvr/bin/python -m pytest -q`).
-   `scipy` is an optional `stats` extra (owner-approved 2026-12-19), installed there.
+3. **Decisions (owner, 2026-12-22):**
+   - **H4 parked:** the power calculation (`scripts/mcnemar_power.py`) stays out of the blog; no experiment
+     write-up for now. Its conclusion: the 50-task Phase 1 test had about 15% power for a real +10-point gain
+     (200 tasks: 59%, 500: 95%), so "not distinguishable" is weak evidence either way.
+   - **Blog (Brief 5):** H1–H3 with results; H5 listed as "open, skill check next". Re-date it (was Dec 18).
+   - **Repo public (D1):** yes, as a separate task later, after a check for secrets and stray files. Docs consistency (step-10 report,
+     README, `docs/results.md` vs `LEARNINGS.md`): no leftover "RL fixes validity" found (2026-12-21).
+   - **Experiment order:** exp 14 = skill check (probes P1–P6); exp 15 = spare and missing staff in the prompt.
+     Exps 14–18 come before new data: they keep the 500 v1 train tasks, so they compare with exp 13's `sft`.
+     Experiment numbers are not used for the H4 write-up.
+   - **Later list:** v2 train/test + SFT baseline, constrained decoding, training-signal changes, the rest of
+     the input changes, scale / final test v2 / Phase 2. Also later: save GRPO rollouts in the next GRPO run;
+     candidate H6 (broken input schedules); the one-click Kaggle pipeline at the first training run.
+   - **Exp 13 review nits** (ultrareview: resume, timing regex, report guards) not fixed ("let's not overkill");
+     model names and task counts were checked by hand at report time instead.
+4. **Idea, not decided:** difficulty filtering for GRPO should use the half or optimal bar: on "improved", 99 of
+   100 train tasks are "sometimes" (exp 13).
+5. **Environment:**
+   - The project env is the conda env `rlvr` (`~/miniconda3/envs/rlvr/bin/python -m pytest -q`). `scipy` is an
+     optional `stats` extra (owner-approved 2026-12-19), installed there (1.17).
+   - `scripts/mcnemar_power.py` crashed on scipy 1.17 (`binomtest` refuses n = 0 discordant pairs); fixed with a
+     guard in `reject_region` (2026-12-22), numbers unchanged.
+   - Kaggle CLI works from the Mac: `kaggle` 2.2.5 (`uv tool install --with six kaggle`), token at
+     `~/.kaggle/access_token` (owner's, never printed). Watch and fetch runs with `kaggle kernels status` /
+     `kaggle kernels output ksatwik/notebook78b612b1ce`; the owner still starts runs in the web UI.
+   - Exp 13 raw samples stay local in `results/passk/` (gitignored); needed for any re-analysis.
+   - macOS sometimes blocks the terminal's access to `~/Documents` mid-session; reopening the terminal fixes it.
 
 ## How the work is organised (from Dec 14)
 
