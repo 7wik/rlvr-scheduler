@@ -1,7 +1,9 @@
 # 14-skill-check: which step of finding a good move can the 0.5B model not learn?
 
-**Status:** reading rule committed; no run yet.
-**Result:** (pending)
+**Status:** done (2026-12-23, Kaggle T4, 1.5 GPU-hours).
+**Result:** reading the schedule is learned (P1 92%, P2 94%); counting the gap is not learned at all (P3 27%, at its
+baseline); predicting a move (P4 71%), picking the time (P5 47%) and picking the activity (P6 67%, near its
+62% baseline) are missing.
 
 ## Goal
 
@@ -63,10 +65,36 @@ table, with the list of missing skills.
 **Limits:** passing means the skill can be learned alone from about 500 examples, not that the Phase 1 SFT model
 uses it. One training seed per skill, so a result near a threshold could be training luck.
 
+## Results (val v2, 200 questions per skill)
+
+| skill | accuracy | 95% CI | baseline | label |
+|---|---|---|---|---|
+| P1 spot the problem | 0.915 | 0.875–0.950 | 0.000 | learned |
+| P2 who is away when | 0.940 | 0.905–0.970 | 0.400 | learned |
+| P3 count the gap | 0.270 | 0.210–0.330 | 0.285 | **not learned at all** |
+| P4 predict a move | 0.710 | 0.645–0.775 | 0.000 | missing |
+| P5 pick the time | 0.470 | 0.400–0.540 | 0.225 | missing |
+| P6 pick the activity | 0.670 | 0.605–0.735 | 0.620 | **not learned at all** |
+
+`summary.json` has the same numbers. P1 is above 80%, so the setup is not suspect. Every target fit in
+`max_new_tokens` 160 (longest: a P1 list of 23 times, 138 tokens). The run took 1.5 T4-hours (projected 1.53 after P1).
+
 ## Observations
 
-(pending)
+- **Reading is fine; arithmetic is not.** The model reads which slots are short (P1) and who is away when (P2)
+  almost perfectly. But asked for one number, working minus required at a slot (P3), it is no better than always
+  answering the most common value. Its answers are near the truth but not on it: about half are off by 1–3
+  (looked at after the run). It seems to guess a plausible size rather than count.
+- **P4 is partly learned.** 71% from a 0% baseline: it can often update the counts after a move, but not reliably.
+  P4 also asks for counts, so its errors may be the same counting weakness as P3 (not checked).
+- **Choosing is weak.** P5 doubles its baseline (47% vs 22.5%) but stays under half. P6 barely beats picking a
+  random movable activity (67% vs 62%): most activities are worth moving, so the baseline is high and the
+  model adds little.
+- This fits exp 13: improving answers are easy to sample, optimal ones are not. Finding the optimum needs exact
+  counts (P3, P4) to compare moves, and that is what the model lacks.
 
 ## Conclusion
 
-(pending)
+The weak link is counting: P3 is not learned at all, and the skills that depend on it (P4, P5, P6) are missing.
+Showing the counts in the prompt, so the model doesn't have to compute them, is the direct fix; that is exp 15
+(spare and missing staff in the prompt). The owner picks stage 2 from these results.

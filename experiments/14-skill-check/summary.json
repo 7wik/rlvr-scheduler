@@ -1,0 +1,71 @@
+{
+  "experiment": "14-skill-check",
+  "skills": {
+    "P1": {
+      "n": 200,
+      "accuracy": 0.915,
+      "ci95": [
+        0.875,
+        0.95
+      ],
+      "baseline": 0.0,
+      "label": "learned"
+    },
+    "P2": {
+      "n": 200,
+      "accuracy": 0.94,
+      "ci95": [
+        0.905,
+        0.97
+      ],
+      "baseline": 0.4,
+      "label": "learned"
+    },
+    "P3": {
+      "n": 200,
+      "accuracy": 0.27,
+      "ci95": [
+        0.20999999999999996,
+        0.33
+      ],
+      "baseline": 0.285,
+      "label": "not learned at all"
+    },
+    "P4": {
+      "n": 200,
+      "accuracy": 0.71,
+      "ci95": [
+        0.645,
+        0.775
+      ],
+      "baseline": 0.0,
+      "label": "missing"
+    },
+    "P5": {
+      "n": 200,
+      "accuracy": 0.47,
+      "ci95": [
+        0.4,
+        0.54
+      ],
+      "baseline": 0.225,
+      "label": "missing"
+    },
+    "P6": {
+      "n": 200,
+      "accuracy": 0.67,
+      "ci95": [
+        0.605,
+        0.735
+      ],
+      "baseline": 0.62,
+      "label": "not learned at all"
+    }
+  },
+  "missing": [
+    "P3",
+    "P4",
+    "P5",
+    "P6"
+  ]
+}
