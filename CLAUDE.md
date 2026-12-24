@@ -12,6 +12,9 @@ It lives only in this repo; claude.ai project threads update it here and commit 
 ## How we work
 
 - **The owner is learning.** Explain key decisions in plain words. Prefer small, readable code over clever code.
+- **Lightweight code (owner, 2026-12-23):** from here on, write the least code that answers the question, so the
+  owner can follow everything. Reuse what exists; no new modules, classes, options, flags or safety checks the
+  experiment doesn't need; a short script or notebook cell over a framework. Explain in plain words what it does.
 - **Plan first.** For any new component, propose a short plan and wait for approval before writing code.
 - **One sub-agent per component**, in this order: `sources` → `codecs` (generic `EditCodec`) → `rewards` →
   `policies/mock` → `evaluators` → `run.py` + `configs/smoke.yaml`.
@@ -56,7 +59,13 @@ Run the full suite with `pytest -q` after every component.
 ## Rules for new work (from Dec 14)
 
 - Phase 1's build order above is history. For new work: one sub-agent per experiment or module, following its
-  brief in `docs/plans/`. The other rules (plan first, tests first, never edit a test to pass) still hold.
+  brief in `docs/plans/`. The other rules (plan first, tests first, never edit a test to pass) still hold for
+  shared code.
+- **Lighter experiments (owner, 2026-12-23), from exp 15 on:** each experiment is one notebook in
+  `experiments/NN-name/` that imports the existing reward, codec and sampling code. No new `src/` modules, and no
+  new tests unless shared code changes (then tests first, as above). Still required: the decision rule committed
+  before the run, the sha256 checks, the GPU timing check, `summary.json`, and never a test split. Instead of a
+  test suite, show the owner a handful of example inputs and outputs before the GPU run.
 - Experiments (D7): each gets `experiments/NN-name/` with a README (status + result line, goal, setup, decision
   rule, observations, conclusion) and `summary.json`. Commit the decision rule before any run.
 - Frozen data: never regenerate or edit `data/intraday-v1/` or `data/intraday-v2/`; check their sha256 against

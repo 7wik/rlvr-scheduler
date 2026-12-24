@@ -1,0 +1,22 @@
+# configs/skillcheck_kaggle.yaml: experiment 14, the skill check (experiments/14-skill-check/README.md).
+# Six fresh LoRAs on base Qwen2.5-0.5B, one per skill, Phase 1 SFT recipe (configs/tiny_kaggle_sft.yaml), epoch 3
+# kept. Train on v1 train, test greedily on val v2. Never a test split.
+device: cuda
+output_dir: /kaggle/working/results/exp14
+# No GPU budget cap (owner, 2026-12-23): the run prints its projected total and runs to the end.
+train: {path: data/intraday-v1/train.jsonl, sha256: 76806d12202778bfbefe92dc7ebf69ef24d5096404cb26684bdef0b62a509018}
+val:   {path: data/intraday-v2/val.jsonl,   sha256: d07918ac2f46d9934b3956f2c2530f543ff3907ee0dc8c11ffdf308fd445d02d}
+recipe:
+  epochs: 3
+  lr: 2.0e-4
+  warmup_ratio: 0.1
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  target_modules: all-linear
+  batch_size: 2
+  grad_accum: 4
+  max_length: 2304
+  seed: 0
+  max_new_tokens: 160         # P1 answers list up to 24 times (~6 tokens each); checked on Kaggle
+  test_batch_size: 8
