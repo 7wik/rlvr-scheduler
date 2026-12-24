@@ -12,6 +12,9 @@ It lives only in this repo; claude.ai project threads update it here and commit 
 ## How we work
 
 - **The owner is learning.** Explain key decisions in plain words. Prefer small, readable code over clever code.
+- **Keep it simple (owner, 2026-12-23):** from here on, do things in a simple manner, so the owner can follow
+  everything and understand what's going on. Prefer the plainest approach that answers the question; avoid extra
+  machinery, options and checks the experiment doesn't need; say in plain words what each step does and why.
 - **Plan first.** For any new component, propose a short plan and wait for approval before writing code.
 - **One sub-agent per component**, in this order: `sources` → `codecs` (generic `EditCodec`) → `rewards` →
   `policies/mock` → `evaluators` → `run.py` + `configs/smoke.yaml`.
