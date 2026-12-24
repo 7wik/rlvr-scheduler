@@ -64,8 +64,10 @@ and commit it on wrap-up; Satwik runs `git pull` before starting work in Claude 
    `JOB = 'pair'` (one command per T4 from its own branch, set in `PAIR`; one lane failing doesn't stop the
    other; no timing logic: run once with `--limit 5` commands, then the full run). No new tests for it (owner:
    keep it simple). **Exp 14 done** (skill check, 2026-12-23): P1 92% and P2 94% learned; P3 (count the gap) 27%,
-   not learned at all; P4 71%, P5 47%, P6 67% missing. Counting is the weak link. Next: exp 15 (counts in the
-   prompt), as one notebook (lightweight rule in CLAUDE.md), then the owner picks stage 2. The blog draft (week plan's Brief 5) is not scheduled yet.
+   not learned at all; P4 71%, P5 47%, P6 67% missing. Counting is the weak link. **Exp 15 done** (gap per slot
+   in the prompt, 2026-12-24): did not help, it hurt (pass@64 optimal 0.540 → 0.470, CI −0.12 to −0.02).
+   Next: the owner picks stage 2; the plan's guide points to exp 17 (working steps).
+   Notebook runs via `jupyter nbconvert --execute` hide progress until the end: fix before the next one. The blog draft (week plan's Brief 5) is not scheduled yet.
 5. **Idea, not decided:** difficulty filtering for GRPO should use the half or optimal bar: on "improved", 99 of
    100 train tasks are "sometimes" (exp 13).
 6. **Environment:**

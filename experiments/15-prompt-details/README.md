@@ -1,7 +1,8 @@
 # 15-prompt-details: does writing out spare and missing staff help the model find the best move?
 
-**Status:** decision rule committed; no run yet.
-**Result:** (pending)
+**Status:** done (2026-12-24, Kaggle T4, ~1.9 T4-hours).
+**Result:** did not help; it made things worse. pass@64 optimal fell from 0.540 to 0.470 (−0.070, CI −0.120 to
+−0.020), pass@1 optimal from 0.094 to 0.066. Answers were slightly more often valid, but less often good.
 
 ## Goal
 
@@ -50,14 +51,48 @@ Also reported: valid, improved and half at k = 1, 4, 16, 64, and the optimal sha
 **Limits:** one training seed, so a small gain could be training luck. It tests one detail (the gap), not
 every way of showing the counts.
 
-## Results
+## Results (val v2, 200 tasks × 64 answers)
 
-(pending)
+| outcome | sft k=1 | prompt k=1 | sft k=64 | prompt k=64 |
+|---|---|---|---|---|
+| valid | 0.566 | 0.589 | 1.000 | 1.000 |
+| improved | 0.309 | 0.269 | 0.990 | 0.975 |
+| half | 0.199 | 0.157 | 0.925 | 0.880 |
+| optimal | 0.094 | 0.066 | 0.540 | 0.470 |
+
+`prompt − sft`, paired by task, bootstrap 95% CI:
+
+| | mean | 95% CI |
+|---|---|---|
+| pass@1 valid | +0.024 | +0.013 to +0.034 |
+| pass@1 improved | −0.040 | −0.053 to −0.027 |
+| pass@1 optimal | −0.028 | −0.038 to −0.018 |
+| pass@64 improved | −0.015 | −0.035 to +0.005 |
+| pass@64 half | −0.045 | −0.085 to −0.005 |
+| pass@64 optimal | **−0.070** | **−0.120 to −0.020** |
+| u_4 (improvement signal for GRPO) | −0.026 | −0.045 to −0.006 |
+
+Optimal share among valid answers: `sft` 16.6%, `prompt` 11.2%. All 12,800 answers: improved 3,441 (sft 3,957),
+worse 2,344 (sft 1,655), same 1,758, invalid 3,811, unparsed 1,446.
+
+Run: SFT 0.23 h (epoch 3 = `checkpoint-189` used, as planned), sampling ~29 s per task; one recovered GPU
+memory warning during sampling (the memory setting was applied too late; fixed in the notebook afterwards, does
+not change results). `summary.json` has everything; it also repeats exp 13's H2/H3 verdicts for `sft`, which
+belong to exp 13.
 
 ## Observations
 
-(pending)
+- **Valid went up, quality went down.** Slightly more answers are valid (+2.4 points at k=1), but fewer improve
+  the schedule, and more make it worse (2,344 vs 1,655 of 12,800). The model finds the optimum on 14 fewer
+  tasks out of 200 even with 64 tries.
+- **Showing the number did not make the model use it.** Exp 14 showed it can't compute the gap; exp 15 shows that
+  giving the gap doesn't, by itself, teach it to move staff toward the `-N` slots. Why is not checked. Possible
+  reasons: the prompt is longer and noisier (most slots now carry a `+N`), and 500 examples may be too few to
+  learn how the new numbers relate to the answer.
+- One training seed: the drop could partly be training luck, but the CI on pass@64 optimal excludes 0.
 
 ## Conclusion
 
-(pending)
+Did not help (it hurt). By the plan's guide ("After stage 1"): exp 15 did not help, and exp 14's weakest skill
+is counting (P3, then P4), which points to **exp 17, working steps** (let the model write out its reasoning
+before the answer). The owner picks stage 2.
