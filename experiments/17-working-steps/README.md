@@ -34,11 +34,12 @@ does it choose better? Small run first; brief: [`docs/plans/exp-17-and-19-brief.
 - **Training:** exp 13's SFT recipe on the 500 v1 train tasks (3 epochs, epoch 3 = `checkpoint-189` used, lr 2e-4,
   warmup 0.1, LoRA r 16 / alpha 32 / dropout 0.05 all-linear, batch 2 × accum 4, seed 0, per-epoch check on the 10 v1
   val tasks). `max_length` and `max_new_tokens` (at least 512, in both the training and sampling policy) are set from
-  an exact token count on Kaggle; nothing is truncated.
+  an exact token count on Kaggle; nothing is truncated. The `max_new_tokens` used is saved next to the samples
+  (`max_new_tokens.json`) and the report reads it, so only answers that really hit the limit count as cut off.
 - **Sampling:** `val-000`–`val-049` of val v2, 16 answers each, T = 1.0, top_p 1.0, seed 0, 2 chunks of 8.
 - **Data:** v1 train, v1 val, v2 val, sha256 checked first. No test split is read.
-- **Compute:** one T4 (pair job, GPU 0), budget 1.5 GPU-hours. SFT plus 5 sampled tasks are timed; over 1.5 projected,
-  the notebook stops. The notebook runs as a script so progress prints live.
+- **Compute:** one T4 (pair job, GPU 0), budget 2.5 GPU-hours (raised from the brief's 1.5 by the owner, 2026-12-24,
+  before the run). SFT plus 5 sampled tasks are timed; over 2.5 projected, the notebook stops. The notebook runs as a script so progress prints live.
 - **Baseline:** the first 16 answers per task of exp 13's `sft` (`results/passk/sft/samples.jsonl`), same 50 tasks.
   The metric code reproduces the brief's numbers on it: 1,731 moves, short-slot 60.0% (95% CI 52.4–68.0%),
   spare-slot 51.2%, valid 56.9%, improved 32.6%, optimal 8.25%.
@@ -49,9 +50,10 @@ On answers that parse, per final move, judged on the schedule before any move:
 1. **Short-slot rate:** the move takes the activity off at least one short slot (a slot it leaves has gap < 0).
 2. **Spare-slot rate:** the move newly covers at least one slot, and all of them had spare staff (gap > 0).
 
-Also: valid, improved and optimal on one try; **step truth** per part (slot state right, activity really there,
-listed target states right), each line judged after applying the earlier written steps; a line that doesn't follow
-the format counts as false in every part, and the number of such lines is reported; whether the final moves match the
+Also: valid, improved and optimal on one try; **step truth** per part, each line judged after applying the earlier
+written steps: the slot's state is right; the activity is really there; the targets are right, meaning the listed
+slots are exactly the slots the move newly covers (`-` if none) and each has the right state. A line that doesn't
+follow the format, or names an impossible time like 25:70, counts as false; the number of bad-format lines is reported; whether the final moves match the
 steps; the share cut off (hit `max_new_tokens`) or without `ANSWER`; five good and five bad answers. 95% intervals
 resample tasks, not single moves.
 
