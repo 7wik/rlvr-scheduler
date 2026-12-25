@@ -49,7 +49,8 @@ Also reported: valid, improved and half at k = 1, 4, 16, 64, and the optimal sha
 (`sft`: 16.5%).
 
 **Limits:** one training seed, so a small gain could be training luck. It tests one detail (the gap), not
-every way of showing the counts.
+every way of showing the counts. (Added after the run: the change also removed the `*` short marker, so two
+things changed; see Observations.)
 
 ## Results (val v2, 200 tasks × 64 answers)
 
@@ -90,9 +91,13 @@ belong to exp 13.
   reasons: the prompt is longer and noisier (most slots now carry a `+N`), and 500 examples may be too few to
   learn how the new numbers relate to the answer.
 - One training seed: the drop could partly be training luck, but the CI on pass@64 optimal excludes 0.
+- **Two things changed, not one.** The run added the gap (`+N` / `-N`) AND removed the `*` short marker. So it
+  shows that numbers instead of `*` hurt, not that the numbers themselves are useless. Keeping `*` and adding the
+  gap was not tested.
 
 ## Conclusion
 
-Did not help (it hurt). By the plan's guide ("After stage 1"): exp 15 did not help, and exp 14's weakest skill
+Did not help (it hurt), with one limit: the run swapped the `*` marker for the gap, so it tested "gap instead
+of `*`", not "gap added". By the plan's guide ("After stage 1"): exp 15 did not help, and exp 14's weakest skill
 is counting (P3, then P4), which points to **exp 17, working steps** (let the model write out its reasoning
 before the answer). The owner picks stage 2.

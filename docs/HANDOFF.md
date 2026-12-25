@@ -66,6 +66,8 @@ and commit it on wrap-up; Satwik runs `git pull` before starting work in Claude 
    keep it simple). **Exp 14 done** (skill check, 2026-12-23): P1 92% and P2 94% learned; P3 (count the gap) 27%,
    not learned at all; P4 71%, P5 47%, P6 67% missing. Counting is the weak link. **Exp 15 done** (gap per slot
    in the prompt, 2026-12-24): did not help, it hurt (pass@64 optimal 0.540 → 0.470, CI −0.12 to −0.02).
+   Limit: it changed two things (added the gap AND removed the `*` short marker), so it shows that numbers
+   instead of `*` hurt, not that the numbers themselves are useless.
    Next: the owner picks stage 2; the plan's guide points to exp 17 (working steps).
    Notebook runs via `jupyter nbconvert --execute` hide progress until the end: fix before the next one. The blog draft (week plan's Brief 5) is not scheduled yet.
 5. **Idea, not decided:** difficulty filtering for GRPO should use the half or optimal bar: on "improved", 99 of
