@@ -119,4 +119,4 @@ from that.
 ## Compute
 
 Rough guess: A about 2.5 GPU-hours, B about 1, at the same time on the two T4s. Print the projected total after layer 1 and after 5
-sampled tasks. Stop and ask me above 3.5 (A) or 1.5 (B). Save the adapter after every layer, so a stopped run can continue.
+sampled tasks. Stop and ask me above 5 (A) or 2.5 (B) (raised from 3.5 and 1.5 by the owner, 2026-12-25, before the run). Save the adapter after every layer, so a stopped run can continue.

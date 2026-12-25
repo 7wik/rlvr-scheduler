@@ -64,7 +64,9 @@ and commit it on wrap-up; Satwik runs `git pull` before starting work in Claude 
    `JOB = 'pair'` (one command per T4 from its own branch, set in `PAIR`; one lane failing doesn't stop the
    other; no timing logic: run once with `--limit 5` commands, then the full run). No new tests for it (owner:
    keep it simple). **Exp 14 done** (skill check, 2026-12-23): P1 92% and P2 94% learned; P3 (count the gap) 27%,
-   not learned at all; P4 71%, P5 47%, P6 67% missing. Counting is the weak link. **Exp 15 done** (gap per slot
+   not learned at all; P4 71%, P5 47%, P6 67% missing. (Corrected 2026-12-25: exp 14's raw P3 answers point to
+   looking up the right slot, not counting: short/spare/exact right only 41%, while P4 copied the required number
+   right on 139 of 139 slots. Whether it can do the sum is still unknown.) **Exp 15 done** (gap per slot
    in the prompt, 2026-12-24): did not help, it hurt (pass@64 optimal 0.540 → 0.470, CI −0.12 to −0.02).
    Limit: it changed two things (added the gap AND removed the `*` short marker), so it shows that numbers
    instead of `*` hurt, not that the numbers themselves are useless.
@@ -72,7 +74,8 @@ and commit it on wrap-up; Satwik runs `git pull` before starting work in Claude 
    per [`docs/plans/exp-17-and-19-brief.md`](plans/exp-17-and-19-brief.md) (owner, 2026-12-24).** **Exp 17 done**
    (2026-12-24, 50 val tasks × 16): not "works" (short-slot 63.0% vs sft 60.0%, improved 23.3% vs 32.6%); steps
    mostly false (slot state 22.8%, targets 23.8%, activity there 81.2%): it writes "short" 98.5% of the time.
-   Rule → Task 2 (exp 19, teach P3/P1/P4 first), **only after the owner says go**. Notebooks now run on Kaggle as
+   Rule → exp 19. **Next: exp 19, skills in layers** (curriculum SFT, no RL), per
+   [`docs/plans/exp-19-layers-brief.md`](plans/exp-19-layers-brief.md) (replaces Task 2 of the exp 17 brief). Notebooks now run on Kaggle as
    scripts (`nbconvert --to script` then `python -u`), so progress prints live. The blog draft (week plan's
    Brief 5) is not scheduled yet.
 5. **Idea, not decided:** difficulty filtering for GRPO should use the half or optimal bar: on "improved", 99 of
