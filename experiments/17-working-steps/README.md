@@ -1,7 +1,8 @@
 # 17-working-steps: does writing short working steps first help the model choose moves?
 
-**Status:** decision rule committed; no run yet.
-**Result:** (pending)
+**Status:** done (2026-12-24, Kaggle T4, ~0.6 GPU-hours).
+**Result:** not "works": short-slot rate 63.0% (sft 60.0%), improved 23.3% (sft 32.6%). The steps are mostly false
+(slot state true 22.8%, targets 23.8%), so by the decision rule the next step is Task 2 (exp 19).
 
 ## Goal
 
@@ -67,14 +68,70 @@ resample tasks, not single moves.
 
 **Limits:** one training seed; 50 tasks only show large changes; this run can't tell whether pass@64 optimal improved.
 
-## Results
+## Results (val-000–val-049 of val v2, 16 answers each; 95% CIs resample tasks)
 
-(pending)
+| | sft (baseline) | steps (exp 17) |
+|---|---|---|
+| final moves (answers that parse) | 1,731 | 1,350 |
+| **short-slot rate** | 60.0% (52.4–68.0) | **63.0% (55.1–71.2)** |
+| spare-slot rate | 51.2% (45.5–56.8) | 42.2% (37.8–46.6) |
+| valid, one try | 56.9% (49.1–64.5) | 52.0% (44.1–59.6) |
+| **improved, one try** | 32.6% (25.9–39.5) | **23.3% (17.1–29.7)** |
+| optimal, one try | 8.3% (4.6–12.5) | 4.1% (1.5–7.4) |
+| cut off / no `ANSWER` | 0% / – | 0% / 0% |
+
+Step truth (1,720 step lines; 10 did not follow the format and count as false):
+
+| step part | true |
+|---|---|
+| slot state right | **22.8%** (19.1–27.0) |
+| activity really there | 81.2% (77.0–85.6) |
+| targets right (exactly the newly covered slots, right states) | **23.8%** (21.4–26.2) |
+| final moves match the steps (688 answers) | 97.1% (95.5–98.4) |
+
+Run: token check longest answer 483 tokens, so `max_new_tokens` 576 (saved, read by the report); longest example 2,361
+tokens, `max_length` 2560. SFT 0.28 h (epoch 3 = `checkpoint-189`), sampling ~24 s per task, projected 0.59
+GPU-hours (budget 2.5). Raw answers in `results/exp17/` (not in git).
+
+**Five good answers** (valid, improving, every step true):
+```
+val-002 (+1.00)  18:15 short 2 | a2_b2 is there | 17:15 spare 1 | a2_b2 -> 17:15
+val-011 (+0.67)  16:00 short 2 | a2_b2 is there | 17:00 spare 1 | a2_b2 -> 17:00
+val-013 (+0.50)  16:00 short 2 | a4_b1 is there | 15:45 spare 1 | a4_b1 -> 15:45
+                 18:45 short 2 | a4_b2 is there | 18:15 spare 1 | a4_b2 -> 18:15
+val-020 (+1.00)  16:30 short 4 | a1_b2 is there | 17:45 spare 1 | a1_b2 -> 17:45
+val-020 (+1.00)  16:30 short 4 | a1_b2 is there | 16:15 spare 1 | a1_b2 -> 16:15
+```
+**Five bad answers** (not improving, with a wrong slot state; the `ANSWER` part repeats the steps' moves):
+```
+val-000 (invalid)  17:00 short 2 | a2_lunch is there | 17:45 spare 2, 18:15 spare 1 | a2_lunch -> 17:45
+                   13:15 short 1 | a3_lunch is there | 12:30 spare 6 | a3_lunch -> 12:30
+val-001 (invalid)  18:45 short 2 | a2_b2 is there | 16:15 spare 1 | a2_b2 -> 16:15
+                   16:00 short 1 | a0_lunch is there | 15:30 spare 1, 15:45 spare 1 | a0_lunch -> 15:30
+                   (two more lines)
+val-002 (−0.67)    18:15 short 1 | a2_b2 is there | 17:30 spare 1 | a2_b2 -> 17:30
+val-003 (+0.00)    13:45 short 2 | a0_b1 is there | 14:15 spare 1 | a0_b1 -> 14:15
+                   16:15 short 1 | a1_b1 is there | 16:30 spare 1 | a1_b1 -> 16:30
+val-004 (−0.33)    17:15 short 2 | a0_b2 is there | 17:45 spare 1 | a0_b2 -> 17:45
+```
 
 ## Observations
 
-(pending)
+- **The steps look right but are mostly not read from the schedule.** The format is learned (10 of 1,720 lines
+  broken; the moves follow the written steps 97% of the time), but the numbers in it are mostly wrong.
+- **"short" is written by habit** (looked at after the run): of 1,688 slot states written for real slots, 1,663
+  (98.5%) say "short", and only 901 of those slots are short; 423 are exactly staffed and 339 have spare staff. In
+  training almost every step leaves a short slot, so the model learned to write "short", not to check.
+- **Choosing did not get better.** The short-slot rate barely moved (63.0% vs 60.0%, overlapping CIs), the
+  spare-slot rate fell (42.2% vs 51.2%), and fewer answers improve the schedule (23.3% vs 32.6%) or are optimal
+  (4.1% vs 8.3%). Writing wrong steps first seems to hurt a little rather than help.
+- **"Activity is there" is the one part above 80%** (81.2%): it names an activity that covers the slot it named.
+  The weak parts are the counting ones, slot state and targets, the same weakness as P3 in exp 14.
+- Limits: one training seed; 50 tasks only show large changes; this run says nothing about pass@64.
 
 ## Conclusion
 
-(pending)
+Not "works" (short-slot 63.0% < 75%, improved 23.3% < 32.6%), and two step parts are true far less than 80% of
+the time: the slot's state (22.8%) and the targets (23.8%); "activity is there" is 81.2%. By the decision rule the
+next step is **Task 2 (exp 19), teaching those parts**: from the brief's table, the slot and target states point to
+P3 (and P1), the "after an earlier move" states to P4. Task 2 needs the owner's go.

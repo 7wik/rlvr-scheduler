@@ -69,9 +69,12 @@ and commit it on wrap-up; Satwik runs `git pull` before starting work in Claude 
    Limit: it changed two things (added the gap AND removed the `*` short marker), so it shows that numbers
    instead of `*` hurt, not that the numbers themselves are useless.
    **Next: stage 2 = exp 17 (working steps, small run: 50 val tasks × 16), then maybe exp 19 (training in stages),
-   per [`docs/plans/exp-17-and-19-brief.md`](plans/exp-17-and-19-brief.md) (owner, 2026-12-24).** The brief also
-   asks for live progress on Kaggle (`nbconvert --execute` hid it in exp 15). The blog draft (week plan's Brief 5)
-   is not scheduled yet.
+   per [`docs/plans/exp-17-and-19-brief.md`](plans/exp-17-and-19-brief.md) (owner, 2026-12-24).** **Exp 17 done**
+   (2026-12-24, 50 val tasks × 16): not "works" (short-slot 63.0% vs sft 60.0%, improved 23.3% vs 32.6%); steps
+   mostly false (slot state 22.8%, targets 23.8%, activity there 81.2%): it writes "short" 98.5% of the time.
+   Rule → Task 2 (exp 19, teach P3/P1/P4 first), **only after the owner says go**. Notebooks now run on Kaggle as
+   scripts (`nbconvert --to script` then `python -u`), so progress prints live. The blog draft (week plan's
+   Brief 5) is not scheduled yet.
 5. **Idea, not decided:** difficulty filtering for GRPO should use the half or optimal bar: on "improved", 99 of
    100 train tasks are "sometimes" (exp 13).
 6. **Environment:**
