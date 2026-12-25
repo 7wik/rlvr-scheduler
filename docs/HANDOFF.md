@@ -68,8 +68,10 @@ and commit it on wrap-up; Satwik runs `git pull` before starting work in Claude 
    in the prompt, 2026-12-24): did not help, it hurt (pass@64 optimal 0.540 → 0.470, CI −0.12 to −0.02).
    Limit: it changed two things (added the gap AND removed the `*` short marker), so it shows that numbers
    instead of `*` hurt, not that the numbers themselves are useless.
-   Next: the owner picks stage 2; the plan's guide points to exp 17 (working steps).
-   Notebook runs via `jupyter nbconvert --execute` hide progress until the end: fix before the next one. The blog draft (week plan's Brief 5) is not scheduled yet.
+   **Next: stage 2 = exp 17 (working steps, small run: 50 val tasks × 16), then maybe exp 19 (training in stages),
+   per [`docs/plans/exp-17-and-19-brief.md`](plans/exp-17-and-19-brief.md) (owner, 2026-12-24).** The brief also
+   asks for live progress on Kaggle (`nbconvert --execute` hid it in exp 15). The blog draft (week plan's Brief 5)
+   is not scheduled yet.
 5. **Idea, not decided:** difficulty filtering for GRPO should use the half or optimal bar: on "improved", 99 of
    100 train tasks are "sometimes" (exp 13).
 6. **Environment:**

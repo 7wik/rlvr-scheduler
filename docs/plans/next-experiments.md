@@ -24,7 +24,8 @@ RL made good answers more frequent (one-try improved 31% -> 45%) but did not let
 | **1. Diagnose + first fix** (committed) | exp 14, skill check (GPU 0) | which small skill fails? | ~2 T4-h | small LoRA per skill |
 | | exp 15, worked-out details (GPU 1) | does doing the sums for the model help? | ~2 T4-h | SFT |
 | **2. One follow-up** (only if exp 15 did not help) | exp 16, short samples | do simple examples teach better than more full-size ones? | ~4.5 T4-h | SFT, twice |
-| | or exp 17, working steps | does room to think help? | timing check decides | SFT |
+| | or exp 17, working steps (picked 2026-12-24; small run first, [brief](exp-17-and-19-brief.md)) | does room to think help? | ≤ 1.5 T4-h | SFT |
+| | then maybe exp 19, training in stages (only if exp 17 points there) | do small skills learned first make the steps true? | ≤ 3 T4-h | LoRA, then SFT |
 | **3. Final check** (only once a fix helped) | exp 18, RL on the fixed model | does RL now add more than it did in Phase 1? | ~3 T4-h | GRPO |
 
 Exps 16 and 17 are the two halves of H5 (data, room to think). A fix followed by exp 18 is the full test: did removing
@@ -200,6 +201,9 @@ Limit to state in each README: one training seed, so a small gain could be train
 ---
 
 ## Brief 4: exp 17, working steps, H5 (stage 2 option; timing check decides; ask me before the full run)
+
+**Replaced by [`exp-17-and-19-brief.md`](exp-17-and-19-brief.md) (2026-12-24):** exp 17 small run first, then exp 19.
+The text below is kept for the record.
 
 > Create `experiments/17-working-steps/`. Question (H5): does the model find better moves if it writes short steps first?
 >
