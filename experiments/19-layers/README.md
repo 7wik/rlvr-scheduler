@@ -15,7 +15,7 @@ moves than when it learns the full task directly? Curriculum SFT only, no RL. Br
 ## Setup
 
 - **New full answer format:** a scan (one line per movable activity, by id: the slots it covers now, their
-  required/productive numbers and state), `STEPS` (one line per CP-SAT move in exp 17's order: the slots it leaves,
+  required/productive numbers and state), `STEPS` (one line per CP-SAT move: the slots it leaves,
   the slots it newly covers, the move, `now` with the new numbers; numbers include the earlier moves), `ANSWER`, then
   exactly today's target. Example:
   ```
@@ -26,6 +26,9 @@ moves than when it learns the full task directly? Curriculum SFT only, no RL. Br
   MOVE a3_b1 15:00
   END
   ```
+  **Step order, changed from exp 17's (owner, 2026-12-25, before the run):** first only moves that don't overlap
+  the agent's other activities or fixed events at that point, then the lowest cost left, then the smallest id. With
+  exp 17's order, 39 steps in 38 train tasks overlapped; now 0 (a CPU check).
   An activity's slots are the slots of its queue that its time overlaps. Numbers only from the reoptimizer
   (`_productive`, `score`); exp 14's helpers for movable activities, legal times and improving single moves.
 - **Prompt:** today's, only the last line changed. Only the text after `ANSWER` goes to the strict parser.
@@ -35,7 +38,7 @@ moves than when it learns the full task directly? Curriculum SFT only, no RL. Br
   |---|---|---|---|
   | 1 | look up: numbers of 3 named slots; a third of questions name an activity instead | 2,000 | 1 |
   | 2 | calculate: numbers and state of 3 slots (one short, one spare, one exact when the queue has all) | 2,000 + 500 review | 1 |
-  | 3 | track a change: an activity moves to a random legal time; the slots it leaves and newly covers, before and after | 2,000 + 500 review | 1 |
+  | 3 | track a change: an activity moves to a random legal time that doesn't overlap its agent's other activities or fixed events; the slots it leaves and newly covers, before and after | 2,000 + 500 review | 1 |
   | 4 | decide: best new time for an activity with a strictly improving valid single move; answer = its step line | 1,280 (all that exist) + 500 review | 1 |
   | 5 | full task | 500 + 125 review | 3 |
 
@@ -44,7 +47,7 @@ moves than when it learns the full task directly? Curriculum SFT only, no RL. Br
   batch 1 × accumulation 8 (examples are up to ~3,000 tokens); a fresh optimizer and warmup at each layer.
 - **Check after each layer (A):** 200 greedy questions of that layer on val-100 to val-199 (2 per task; layer 4: 164,
   as some tasks have fewer than 2 eligible activities). Layers 1–3 need 80%; below that, one more pass on 2,000 new
-  questions; still below, save everything and stop. Layer 4 is reported only (any time as good as the best counts).
+  questions; still below, save everything and stop (a continued session stops at the same layer). Layer 4 is reported only (any time as good as the best counts).
   After layer 5, all four checks again. Each score prints as soon as it is known.
 - **Run B (control, other T4 at the same time):** layer 5 only, same 500 full tasks, format and recipe. A and B run
   independently: if A stops, B still finishes and is saved.
@@ -63,7 +66,9 @@ moves than when it learns the full task directly? Curriculum SFT only, no RL. Br
 
 For sft, A and B, with 95% intervals by resampling tasks:
 1. Short-slot rate and spare-slot rate (exp 17's definitions), valid / improved / optimal on one try.
-2. In the full task, on scan and step lines: **look up** (copied numbers right), **calculate** (the state fits the
+2. In the full task, on scan and step lines: **look up** (the slot is one that line should list, i.e. one the
+   activity covers, leaves or newly covers, and its copied numbers are right), the share of movable activities the
+   scan leaves out, **calculate** (the state fits the
    numbers it wrote, even if those are wrong), **track** (`now` numbers right), **decide** (share of moved activities
    its own scan calls short); and for each state, how often it is written and how often it is true.
 3. A minus B on improved and on short-slot rate, paired by task.
