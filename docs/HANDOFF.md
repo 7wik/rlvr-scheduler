@@ -1,4 +1,4 @@
-# Handoff: where the RLVR project stands (updated Dec 23, 2026)
+# Handoff: where the RLVR project stands (updated Dec 27, 2026)
 
 Read this first in any new chat or Claude Code session. Keep it to about one page of **current state**: where
 things are, next actions, rules. History lives in git, the decision log (Rethink tab) and `experiments/`.
@@ -75,7 +75,12 @@ and commit it on wrap-up; Satwik runs `git pull` before starting work in Claude 
    (2026-12-24, 50 val tasks × 16): not "works" (short-slot 63.0% vs sft 60.0%, improved 23.3% vs 32.6%); steps
    mostly false (slot state 22.8%, targets 23.8%, activity there 81.2%): it writes "short" 98.5% of the time.
    Rule → exp 19. **Next: exp 19, skills in layers** (curriculum SFT, no RL), per
-   [`docs/plans/exp-19-layers-brief.md`](plans/exp-19-layers-brief.md) (replaces Task 2 of the exp 17 brief). Notebooks now run on Kaggle as
+   [`docs/plans/exp-19-layers-brief.md`](plans/exp-19-layers-brief.md) (replaces Task 2 of the exp 17 brief). **Exp 19 done** (2026-12-25, `experiments/19-layers/`, 50 val tasks × 16):
+   A (layers) works and beats B (full task only) on improved, +4.7 points [+0.6, +9.3]; short-slot 88% (sft 56%);
+   the notes are now true (look up 96%, calculate 100%, track 88%). But A is valid only 49.5%: its broken rules are
+   the timing rules (break before/after lunch, lunch window, gaps), and the old sft+GRPO model still leads on
+   improved (46.3% vs 33.1%). Keep `results/exp19/{A,B}/layer5/adapter`. **Next: exp 18, GRPO on A and B**, per
+   [`docs/plans/exp-18-grpo-curriculum-brief.md`](plans/exp-18-grpo-curriculum-brief.md) (owner, 2026-12-25). Notebooks now run on Kaggle as
    scripts (`nbconvert --to script` then `python -u`), so progress prints live. The blog draft (week plan's
    Brief 5) is not scheduled yet.
 5. **Idea, not decided:** difficulty filtering for GRPO should use the half or optimal bar: on "improved", 99 of

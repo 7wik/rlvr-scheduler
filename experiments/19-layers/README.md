@@ -1,7 +1,9 @@
 # 19-layers: does teaching the skills in layers beat learning the full task directly?
 
-**Status:** decision rule committed; no run yet.
-**Result:** (pending)
+**Status:** done (2026-12-25, Kaggle, 50 val tasks × 16 answers).
+**Result:** A (layers) works and beats B on improved (+4.7 points, 95% interval +0.6 to +9.3); short-slot 88.1% vs
+sft 55.9%. But A breaks a rule in half its answers (valid 49.5%), and the old sft+GRPO model still leads on
+improved (46.3%). The rule says: ask about the full run; the owner chose exp 18 (GRPO on A and B) instead.
 
 ## Goal
 
@@ -91,12 +93,82 @@ partly come from that.
 
 ## Results
 
-(pending)
+Run on Kaggle (two T4s, about 2.9 h wall time; A and B side by side), within budget. Test: val-050..099, 16 answers
+per task (800 per model), T 1.0. sft and sft_rl are exp 13's models (first 16 of their 64 answers, max 128 tokens);
+A and B allow 1,152 tokens (no answer was cut off). 95% intervals resample tasks.
+
+| one try | sft | sft_rl (old GRPO) | **A (layers)** | B (full task only) |
+|---|---|---|---|---|
+| valid | .540 [.466, .615] | .771 [.703, .836] | .495 [.407, .583] | .490 [.414, .566] |
+| improved | .307 [.236, .380] | .463 [.367, .557] | **.331** [.254, .412] | .284 [.219, .352] |
+| optimal | .086 [.041, .140] | .135 [.062, .220] | **.147** [.085, .219] | .119 [.062, .185] |
+| optimal within 16 (share of tasks) | .32 | .34 | **.48** | .40 |
+| short-slot (per move) | .559 [.489, .629] | .554 [.487, .625] | **.881** [.847, .914] | .760 [.701, .817] |
+| spare-slot (per move) | .482 [.432, .528] | .502 [.442, .559] | .377 [.326, .426] | .381 [.334, .430] |
+| moves | 1,765 | 2,138 | 1,614 | 1,510 |
+
+**A minus B, paired by task:** improved +.047 [+.006, +.093]; short-slot +.121 [+.076, +.171].
+
+**Are the notes true? (full answers)**
+
+| | A | B |
+|---|---|---|
+| look up (right slot, right numbers) | .955 | .946 |
+| calculate (state fits the written numbers) | 1.000 | .996 |
+| track (`now` numbers right) | .881 | .870 |
+| decide (moved activity's scan says short) | .899 | .772 |
+| movable activities the scan leaves out | .006 | .004 |
+| broken lines | 58 of 5,661 | 36 of 5,448 |
+| no `ANSWER` | .004 | .003 |
+
+**Layer checks (A, 200 val-100..199 questions each; layer 4: 164):**
+
+| layer | right after the layer | after layer 5 |
+|---|---|---|
+| 1 look up | 99.5% | 100% |
+| 2 calculate | 100% | 100% |
+| 3 track a change | 97.5% | 94.0% |
+| 4 decide (a best-scoring time) | 40.9% | 43.9% |
+
+No layer needed a retry. Training time: A 1.6 h over five layers, B 0.25 h; sampling about 0.6 h each.
 
 ## Observations
 
-(pending)
+- **The notes are now true.** Exp 17's steps were mostly false (slot state right 22.8%); here look up, calculate and
+  track are 87–100% in both models. Writing the numbers before judging them is what fixed it: B, which never saw
+  the layers, does almost as well on the notes.
+- **The layers help choosing which activity to move.** A moves an activity out of a short slot 88% of the time (B
+  76%, sft 56%), and finds an optimal answer within 16 tries on 48% of tasks (B 40%, sft 32%).
+- **Choosing where to put it is still weak.** Layer 4 (pick a best-scoring time) never got past 44%, and only 38%
+  of A's moves land only in spare slots (sft 48%).
+- **Rule-breaking is the main loss, and the notes say nothing about the rules.** Of A's 539 broken rules in 277
+  invalid answers: 181 "need 1 break before / 1 after lunch" (P4), 126 lunch outside its window (P3), 228 too
+  little time between two activities (P5). These are the timing rules the validator checks, not slot counts. B has
+  the same mix. The old GRPO model breaks far fewer (222 in 159 answers), which suggests RL teaches these rules.
+
+Good answers (A, optimal; STEPS part and answer, scan left out):
+```
+val-053  a3_b2 | 17:00 3/1 short 2 | 16:45 0/2 spare 2 | a3_b2 -> 16:45 | now 17:00 3/2, 16:45 0/1      MOVE a3_b2 16:45
+val-061  a2_b2 | 14:30 2/0 short 2 | 15:30 0/1 spare 1 | a2_b2 -> 15:30 | now 14:30 2/1, 15:30 0/0      MOVE a2_b2 15:30
+val-068  a3_b2 | 15:45 3/1 short 2 | 15:15 0/2 spare 2 | a3_b2 -> 15:15 | now 15:45 3/2, 15:15 0/1      MOVE a3_b2 15:15
+val-072  a1_b2 | 17:30 3/0 short 3 | 17:45 0/1 spare 1 | a1_b2 -> 17:45 | now 17:30 3/1, 17:45 0/0      MOVE a1_b2 17:45
+val-094  a1_b2 | 15:45 4/0 short 4 | 13:30 1/3 spare 2 | a1_b2 -> 13:30 | now 15:45 4/1, 13:30 1/2      MOVE a1_b2 13:30
+```
+Bad answers (A, invalid: right slot to leave, but the new time breaks a timing rule or lands where it isn't spare):
+```
+val-054  a4_b2 | 17:15 2/0 short 2 | 16:00 0/0 exact   | a4_b2 -> 16:00 | now 17:15 2/1, 16:00 0/1      2 broken rules
+val-062  a2_b2 | 15:30 1/0 short 1 | 15:15 1/1 exact   | a2_b2 -> 15:15 | now 15:30 1/1, 15:15 1/1      1 broken rule
+val-065  a2_b2 | 15:15 3/0 short 3 | 14:15 1/1 exact   | a2_b2 -> 14:15 | now 15:15 3/1, 14:15 1/0      2 broken rules
+val-073  a1_b2 | 18:15 2/0 short 2 | 16:00 3/3 exact   | a1_b2 -> 16:00 | now 18:15 2/1, 16:00 3/2      2 broken rules
+val-099  a5_b2 | 18:45 4/0 short 4 | 17:00 5/1 short 4 | a5_b2 -> 17:00 | now 18:45 4/1, 17:00 5/0      1 broken rule
+```
+In val-062, `now 15:15 1/1` should read `1/0` (moving in takes a slot below required): a track mistake.
 
 ## Conclusion
 
-(pending)
+By the rule written before the run: **A works, and A beats B on improved** → layers help; ask the owner about the
+full run. The owner chose instead to run GRPO on both models (exp 18,
+[`docs/plans/exp-18-grpo-curriculum-brief.md`](../../docs/plans/exp-18-grpo-curriculum-brief.md)): A chooses better
+but breaks a timing rule in half its answers, and GRPO raised the old model's valid rate from 54% to 77%. Limits as
+above: one seed, 50 tasks, and A got more training than B. Raw answers, adapters and checks are in `results/exp19/`
+(git-ignored; the layer-5 adapters are exp 18's starting point and must be kept). Numbers: `summary.json`.
