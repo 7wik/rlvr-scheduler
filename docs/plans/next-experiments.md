@@ -230,6 +230,9 @@ The text below is kept for the record.
 
 ## Brief 5: exp 18, final check: RL on the fixed model (~3 T4-hours, stage 3)
 
+Replaced by [`exp-18-grpo-curriculum-brief.md`](exp-18-grpo-curriculum-brief.md) (2026-12-25): GRPO on exp 19's A
+and B models. Kept for the record.
+
 > Create `experiments/18-grpo-after-fix/`. Run only after a fix passed the shared rule. Question: with better moves in the samples, does RL now improve the moves and not
 > only validity? Run GRPO on the fixed SFT model with the Phase 1 settings and the same reward (4 answers per prompt, 200
 > steps). Merge the SFT LoRA first, then start a fresh one. Change nothing else.
