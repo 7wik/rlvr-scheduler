@@ -1,4 +1,4 @@
-# Handoff: where the RLVR project stands (updated Dec 27, 2026)
+# Handoff: where the RLVR project stands (updated Dec 28, 2026)
 
 Read this first in any new chat or Claude Code session. Keep it to about one page of **current state**: where
 things are, next actions, rules. History lives in git, the decision log (Rethink tab) and `experiments/`.
@@ -80,7 +80,12 @@ and commit it on wrap-up; Satwik runs `git pull` before starting work in Claude 
    the notes are now true (look up 96%, calculate 100%, track 88%). But A is valid only 49.5%: its broken rules are
    the timing rules (break before/after lunch, lunch window, gaps), and the old sft+GRPO model still leads on
    improved (46.3% vs 33.1%). Keep `results/exp19/{A,B}/layer5/adapter`. **Next: exp 18, GRPO on A and B**, per
-   [`docs/plans/exp-18-grpo-curriculum-brief.md`](plans/exp-18-grpo-curriculum-brief.md) (owner, 2026-12-25). Notebooks now run on Kaggle as
+   [`docs/plans/exp-18-grpo-curriculum-brief.md`](plans/exp-18-grpo-curriculum-brief.md) (owner, 2026-12-25). **Exp 18 done** (2026-12-28,
+   `experiments/18-grpo-curriculum/`, 50 val tasks × 16): rule line 1 holds, 2 and 3 don't. GRPO lifts A's improved
+   .331 → .471 [+.095, +.184], but A+GRPO ties the old sft+GRPO (.463) and B+GRPO (.479). Again RL taught rules
+   (valid .495 → .715; the training gain is all "follows the rules more"), partly by moving less; optimal within 16
+   fell (.48 → .38). **Next, per the rule: stop tuning GRPO; generate more schedules for the "decide" layer**
+   (no brief yet). Notebooks now run on Kaggle as
    scripts (`nbconvert --to script` then `python -u`), so progress prints live. The blog draft (week plan's
    Brief 5) is not scheduled yet.
 5. **Idea, not decided:** difficulty filtering for GRPO should use the half or optimal bar: on "improved", 99 of

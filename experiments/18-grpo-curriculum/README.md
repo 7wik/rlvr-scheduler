@@ -1,7 +1,10 @@
 # 18-grpo-curriculum: does GRPO fix the curriculum model's rule-breaking?
 
-**Status:** decision rule committed; no run yet.
-**Result:** (pending)
+**Status:** done (2026-12-28, Kaggle, 50 val tasks × 16 answers).
+**Result:** rule line 1 holds, 2 and 3 don't. GRPO helps the curriculum model (A+GRPO improved .471 vs A .331, +.140
+[+.095, +.184]), but A+GRPO does not beat the old sft+GRPO (+.009 [−.078, +.100]) or B+GRPO (−.008 [−.092, +.080]).
+As in Phase 1, RL taught mostly rule-following: the reward gain is all "follows the rules more". Next, per the rule:
+stop tuning GRPO; generate more schedules for the "decide" layer.
 
 ## Goal
 
@@ -69,12 +72,101 @@ result here is final before the 150-task confirmation.
 
 ## Results
 
-(pending)
+Run on Kaggle (two T4s side by side, about 2.5 h wall time; budget 4 h per GPU). Both step-0 checks were exact
+("same"): the merged start model gives the start adapter's greedy result on the 10 v1 val tasks. Timing: A 69 s and
+B 66 s per step, peak 5.1 GiB, so `MICRO_BATCH` stayed at 2. No collapse (no-op rate never above 50%). Training
+1.95 h (A) and 1.79 h (B), sampling 33–40 s (A) and 29–32 s (B) per task. `checkpoint-100` is tested (the trainer's
+own pick would have been step 75 for both).
+
+Test: val-050..099, 16 answers per task (800 per model), T 1.0. 95% intervals resample tasks.
+
+| one try | sft | sft+GRPO (old) | A | B | **A+GRPO** | B+GRPO |
+|---|---|---|---|---|---|---|
+| valid | .540 | .771 | .495 | .490 | .715 [.642, .784] | .889 [.843, .929] |
+| improved | .307 | .463 | .331 | .284 | **.471** [.389, .551] | .479 [.388, .571] |
+| half | .190 | .297 | .261 | .209 | .320 [.235, .409] | .231 [.145, .328] |
+| optimal | .086 | .135 | .147 | .119 | .160 [.086, .244] | .125 [.055, .210] |
+| optimal within 16 (share of tasks) | .32 | .34 | .48 | .40 | .38 [.24, .52] | .20 [.10, .32] |
+| optimal among valid | .160 | .175 | .298 | .242 | .224 [.127, .328] | .141 [.062, .234] |
+| improved among valid | .569 | .600 | .669 | .579 | .659 [.563, .749] | .539 [.439, .637] |
+| short-slot (per move) | .559 | .554 | .881 | .760 | .938 [.913, .962] | .846 [.786, .903] |
+| spare-slot (per move) | .482 | .502 | .377 | .381 | .393 [.334, .451] | .365 [.285, .442] |
+| moves | 1,765 | 2,138 | 1,614 | 1,510 | 1,246 | 916 |
+| no-op | .026 | .009 | .000 | .003 | .005 | .005 |
+| mean start change (min per move) | −26 | −17 | −32 | −24 | −25 | −2 |
+
+**Decision rule (paired differences, 95% intervals):**
+
+| line | difference | interval | holds? |
+|---|---|---|---|
+| 1. A+GRPO − A, improved | +.140 | [+.095, +.184] | **yes** |
+| 2. A+GRPO − old sft+GRPO, improved | +.009 | [−.078, +.100] | no |
+| 3. A+GRPO − B+GRPO, improved | −.008 | [−.092, +.080] | no |
+| better choices: A+GRPO − old sft+GRPO, optimal among valid | +.049 | [−.041, +.147] | no |
+| (B+GRPO − B, improved) | +.195 | [+.113, +.275] | (not in the rule) |
+
+**Are the notes still true? (full answers)**
+
+| | A | B | A+GRPO | B+GRPO |
+|---|---|---|---|---|
+| look up | .955 | .946 | .971 | .970 |
+| calculate | 1.000 | .996 | 1.000 | .999 |
+| track | .881 | .870 | .922 | .922 |
+| decide (moved activity's scan says short) | .899 | .772 | .962 | .871 |
+| movable activities the scan leaves out | .006 | .004 | .007 | .005 |
+| no `ANSWER` / cut off | .004 / 0 | .003 / 0 | .003 / 0 | 0 / 0 |
+
+**Training (rollouts, first 10 vs last 10 steps; split as in H1):**
+
+| | valid | reward gain | follows the rules more | better among valid | rest (invalid answers) |
+|---|---|---|---|---|---|
+| A+GRPO | .55 → .70 | +.149 | +.152 | −.024 | +.022 |
+| B+GRPO | .51 → .86 | +.264 | +.329 | −.076 | +.011 |
+
+Answers got shorter during training (A about 500 → 260 tokens, B about 400 → 230); KL stayed small (at most
+about 0.009). Per-step numbers are noisy (16 answers a step). TRL's `clipped_ratio` showed 0.0625 on most steps, but
+only 1 (A) and 2 (B) of the 1,600 rollouts reached 1,152 tokens: it seems to count answers that stop at `END`
+without an end-of-text token.
 
 ## Observations
 
-(pending)
+- **GRPO again taught the rules, not better choices.** Valid rose a lot (A .495 → .715, B .490 → .889), and in
+  training the whole reward gain is "follows the rules more"; quality among valid answers went slightly down. The
+  same as Phase 1's H1 result.
+- **It got there partly by moving less.** Moves fell from 1,614 to 1,246 (A) and 1,510 to 916 (B). B+GRPO barely
+  shifts start times at all (−2 min per move, vs −24 before): fewer, smaller moves break fewer rules.
+- **The curriculum's edge in choosing shrank after RL.** Before GRPO, A found an optimal answer within 16 tries on
+  48% of tasks; after, 38% (B: 40% → 20%). Optimal among valid fell too (A .298 → .224, B .242 → .141). RL narrowed
+  the answers towards safe ones, as in exp 13 (pass@1 up, pass@k flat or down).
+- **A+GRPO still chooses which activity to move better than B+GRPO** (short-slot .938 vs .846, decide .962 vs .871,
+  optimal among valid .224 vs .141), but that no longer shows in `improved`, where B+GRPO's higher valid rate makes
+  up for it.
+- **The notes stayed true and got a little better** (track .881 → .922, decide .899 → .962 for A).
+- **Where to put the activity is still the weak part:** spare-slot is .393 for A+GRPO, below sft's .482.
+
+Good answers (A+GRPO, optimal; STEPS part and answer):
+```
+val-053  a3_b2 | 17:00 3/1 short 2 | 16:00 1/2 spare 1 | a3_b2 -> 16:00 | now 17:00 3/2, 16:00 1/1      MOVE a3_b2 16:00
+val-061  a2_b2 | 14:30 2/0 short 2 | 15:30 0/1 spare 1 | a2_b2 -> 15:30 | now 14:30 2/1, 15:30 0/0      MOVE a2_b2 15:30
+val-068  a3_b2 | 15:45 3/1 short 2 | 15:15 0/2 spare 2 | a3_b2 -> 15:15 | now 15:45 3/2, 15:15 0/1      MOVE a3_b2 15:15
+val-072  a1_b2 | 17:30 3/0 short 3 | 16:15 0/2 spare 2 | a1_b2 -> 16:15 | now 17:30 3/1, 16:15 0/1      MOVE a1_b2 16:15
+val-094  a1_b2 | 15:45 4/0 short 4 | 13:30 1/3 spare 2 | a1_b2 -> 13:30 | now 15:45 4/1, 13:30 1/2      MOVE a1_b2 13:30
+```
+Bad answers (A+GRPO, invalid: the right slot to leave, but a new time that breaks a timing rule, often not spare):
+```
+val-054  a4_b2 | 17:15 2/0 short 2 | 15:30 2/2 exact   | a4_b2 -> 15:30 | now 17:15 2/1, 15:30 2/1      2 broken rules
+val-055  a1_b2 | 16:45 1/0 short 1 | 15:15 1/1 exact   | a1_b2 -> 15:15 | now 16:45 1/1, 15:15 1/0      1 broken rule
+val-061  a2_b2 | 14:30 2/0 short 2 | 14:15 1/1 exact   | a2_b2 -> 14:15 | now 14:30 2/1, 14:15 1/0      1 broken rule
+val-062  a2_b2 | 15:30 1/0 short 1 | 15:15 1/1 exact   | a2_b2 -> 15:15 | now 15:30 1/1, 15:15 1/1      1 broken rule
+val-071  a3_b2 | 18:00 2/0 short 2 | 17:00 2/0 short 2 | a3_b2 -> 17:00 | now 18:00 2/1, 17:00 2/1      2 broken rules
+```
+B+GRPO's examples are in `summary.json`.
 
 ## Conclusion
 
-(pending)
+By the rule written before the run: **1 holds, 2 doesn't** → "RL again taught mostly rules. Stop tuning GRPO;
+generate more schedules for the 'decide' layer." Line 3 also fails: after RL, the curriculum model is no better than
+the full-task-only model on `improved`. No GRPO setting sweep. Limits: these 50 tasks have been used in several
+comparisons, one training seed per model, and nothing here is final before a 150-task confirmation (which the rule
+only calls for if 1 and 2 hold). Raw answers, rollouts and checkpoints are in `results/exp18/` (git-ignored);
+numbers in `summary.json`.
