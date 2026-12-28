@@ -1,7 +1,7 @@
 # 20-more-data: does more training data help?
 
-**Status:** decision rule committed; no run yet.
-**Result:** (pending)
+**Status:** partial (2026-12-28, Kaggle). S done (2,000 / 4,000 / 8,000); C done to 4,000, its 8,000 stage running.
+**Result:** (pending C at 8,000) S: more data helps (+13.4 points over sft at 8,000) but doesn't beat sft+GRPO.
 
 ## Goal
 
@@ -68,7 +68,28 @@ schedule than S and starts from about 7,000 skill examples; the 500 points used 
 
 ## Results
 
-(pending)
+So far (val-050..099, 16 answers each, `improved` with 95% interval; full table in `summary.json`, plot in `plot.png`):
+
+| model | valid | improved | made worse | optimal |
+| --- | --- | --- | --- | --- |
+| sft (old, 500) | .540 | .307 [.236, .380] | .114 | .086 |
+| sft_rl (old) | .771 | .463 [.367, .557] | .212 | .135 |
+| A (old, C's start) | .495 | .331 [.254, .412] | .091 | .147 |
+| S 2,000 | .556 | .321 [.261, .384] | .136 | .100 |
+| S 4,000 | .711 | .389 [.323, .455] | .131 | .122 |
+| S 8,000 | .718 | .441 [.375, .507] | .064 | .146 |
+| C 2,000 | .489 | .390 [.311, .472] | .056 | .240 |
+| C 4,000 | .556 | .490 [.412, .568] | .024 | .281 |
+
+Decision rule, S only (C at 8,000 pending):
+1. S 8,000 − sft: +.134 [.060, .205], so more data helps S. S 4,000 → 8,000: +.052 [−.002, .104], at least 3 points,
+   so S is still climbing.
+2. C − S at 8,000: pending.
+3. S 8,000 − sft_rl: −.021 [−.109, .066], so S at 8,000 does not beat sft+GRPO.
+
+Compute: S took 1.58 h for all three stages. C stopped after stage 2 at 3.71 h. Its budget check projected 11.1 h
+from the first 100 examples (2.6 s each), but stage 2 measured 0.50 s per example. Stage 3 is being resumed from
+checkpoint-1098 in a new session, with the projection now taken from the last stage's measured time.
 
 ## Observations
 
