@@ -1,6 +1,7 @@
 # 21-grpo-8000: GRPO on the 2,000, 4,000 and 8,000 models, and a check on 150 more schedules
 
-**Status:** planned (2026-12-28). Decision rule committed before the run.
+**Status:** ready to run (2026-12-28). Decision rule committed before the run. CPU checks passed. vLLM check passed, so
+every table uses vLLM.
 **Result:** (pending)
 
 ## Goal
@@ -38,7 +39,13 @@ and the vLLM add-on [`exp-21-vllm-addon.md`](../../docs/plans/exp-21-vllm-addon.
   and `optimal` .364 must lie inside the paired 95% interval around the new run. If it fails, every table stays on
   the HF sampling code: then each GRPO job tests on val-050..099 the exp 18 way, and job 2 samples S 8,000 and C 8,000
   on the 150 tasks, with sft and sft_rl's saved answers (their first 16).
-- **Code:** `exp21.ipynb` and `vllm_sample.py`, reusing exp 18's, 19's and 20's cells. No `src/` changes.
+- **vLLM check result** (`vllm_check_kaggle.py`, one T4, 5.4 min of script time; scored in the notebook's check 8):
+  greedy: all 50 texts equal to HF's (improved 38 vs 38, optimal 29 vs 29, valid 40 vs 40). 16 samples, vLLM against HF:
+  valid .639 vs .623 (difference +.016 [−.032, +.065]), improved .584 vs .565 (+.019 [−.035, +.072]), optimal .359 vs
+  .364 (−.005 [−.039, +.030]); every HF value lies inside vLLM's interval. Time: load 94 s, greedy 21 s, 800 samples 141 s
+  (HF in exp 20: about 65 s per task, so about 54 minutes for the same 800).
+- **Code:** `exp21.ipynb`, `vllm_sample.py` (the vLLM process) and `vllm_check_kaggle.py` (the check), reusing exp 18's,
+  19's and 20's cells. No `src/` changes.
 
 ## Decision rule (written before the run)
 
