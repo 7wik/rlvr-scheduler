@@ -1,0 +1,74 @@
+# 21-grpo-8000: GRPO on the 2,000, 4,000 and 8,000 models, and a check on 150 more schedules
+
+**Status:** planned (2026-12-28). Decision rule committed before the run.
+**Result:** (pending)
+
+## Goal
+
+Exp 20's C 8,000 (curriculum, 8,000 schedules) is the best model on `improved` (56.5% on one try), but 38% of its answers
+are invalid. In exp 18, GRPO raised valid from 50% to 72% on the 500-schedule curriculum model. Exp 21 asks whether
+GRPO helps at every data size, for the curriculum (C) and the older setup (S), and checks C 8,000 against old
+sft+GRPO on 150 more validation schedules. Briefs: [`exp-21-grpo-on-8000-brief.md`](../../docs/plans/exp-21-grpo-on-8000-brief.md)
+and the vLLM add-on [`exp-21-vllm-addon.md`](../../docs/plans/exp-21-vllm-addon.md).
+
+## Setup
+
+- **GRPO jobs:** exp 18's run A unchanged (100 steps, lr 1e-5, T 1.0, seed 0, group 4, 4 prompts per step, KL 0.04,
+  v1 train's 500 schedules, the tiered reward, checkpoints every 25 steps, exp 18's step-0 check and 5-step timing test
+  at the start of each job); checkpoint-100 is tested. Only the start model changes: exp 20's checkpoint, merged into
+  the base model, then a fresh LoRA. C: `checkpoint-2194 / 1098 / 549` (8,000 / 4,000 / 2,000), exp 19's format.
+  S: `checkpoint-1000 / 500 / 250`, the older format (prompt, then only `MOVE` lines).
+- **Answer-token limits:** each model's exp 20 limit, in GRPO training and in testing: C 1,472, S 256. Exp 18 used
+  1,152 (and the 500-schedule models keep the limits they were tested with: sft and sft_rl 128, A, B, A+GRPO, B+GRPO 1,152).
+- **Sessions** (Kaggle, two T4s, 4 hours of wall time per GPU and session). One worker per GPU takes the next
+  unfinished job, writes a `done` file, and starts a job only if its projected time fits in the session; a failed job
+  is logged and skipped, not retried. A job that runs over is saved and continues in the next session.
+  - Session 1: GRPO on C 8,000, GRPO on S 8,000, then testing groups 1 and 2 (below). The session ends when they are done.
+  - Session 2 (after session 1, once Satwik confirms the quota): GRPO on C 4,000, C 2,000, S 4,000, S 2,000, then
+    testing groups 2 (the new GRPO models) and 3.
+- **Testing engine:** vLLM in its own environment (`uv venv`, vLLM 0.36.0), if it passes the check below. Every model
+  is merged into the base model (float32, our code), saved, sampled with HFPolicy's settings written out (n 16, T 1.0,
+  top_p 1.0, top_k off, repetition penalty 1.0, stop at `END` and keep it, seed 0, no `generation_config.json`), plus
+  one greedy answer per task. Scoring stays in our code. All 200 val tasks: val-050..099 first, then the other 150.
+  - Group 1: sft, sft_rl, S 8,000, C 8,000. Group 2: the new GRPO models. Group 3: A, B, A+GRPO, B+GRPO, S and C at
+    2,000 and 4,000.
+  - The old HF answers are kept, and each resampled model is shown old engine against new.
+- **vLLM check** (C 8,000 on val-050..099, already sampled with HF): greedy `improved` and `optimal` within 2 tasks of
+  the old greedy (76% and 58%), with the number of equal texts reported; 16 samples: the old `improved` .565, valid .623
+  and `optimal` .364 must lie inside the paired 95% interval around the new run. If it fails, every table stays on
+  the HF sampling code: then each GRPO job tests on val-050..099 the exp 18 way, and job 2 samples S 8,000 and C 8,000
+  on the 150 tasks, with sft and sft_rl's saved answers (their first 16).
+- **Code:** `exp21.ipynb` and `vllm_sample.py`, reusing exp 18's, 19's and 20's cells. No `src/` changes.
+
+## Decision rule (written before the run)
+
+Paired by task, 95% intervals. "The 50" = val-050..099, "the 150" = val-000..049 and val-100..199.
+
+1. **GRPO helps C 8,000** if C+GRPO − C on `improved` (the 50) has its interval above 0.
+2. **GRPO keeps the skill** if `optimal` doesn't drop: the interval of C+GRPO − C is not entirely below 0. Also shown:
+   optimal among valid and moves per answer.
+3. **C 8,000 beats old sft+GRPO** if C − sft_rl on `improved` (the 150) has its interval above 0.
+4. **Curriculum beats the older setup** is confirmed if C − S on `improved` (the 150) has its interval above 0.
+5. **Does GRPO help at every data size?** Per setup, after − before on `improved`, valid and `optimal` at 500, 2,000,
+   4,000 and 8,000, with intervals. Description only, no pass mark.
+6. **Which full recipe is better:** (C+GRPO) − (S+GRPO) on `improved` (the 50), interval on one side of 0. Else a tie.
+
+One table with every model (sft, old sft+GRPO, A, B, A+GRPO, B+GRPO, S and C at each stage, with and without GRPO):
+exp 20's columns plus right break, right place, moves per answer and the split by solver moves (1, 2, 3+). The 50 and
+the 150 are reported separately.
+
+**Limits:** one seed; GRPO's 500 training schedules are v1's; val-100 to val-199 also supplied exp 19/20's decide check
+questions (never trained on); the 50 test tasks have been used in several comparisons; vLLM samples in float16, HF in
+float32 (the check above measures the effect).
+
+## Results
+
+(pending)
+
+## Observations
+
+(pending)
+
+## Conclusion
+
+(pending)
