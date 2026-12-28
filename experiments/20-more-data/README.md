@@ -1,7 +1,7 @@
 # 20-more-data: does more training data help?
 
-**Status:** partial (2026-12-28, Kaggle). S done (2,000 / 4,000 / 8,000); C done to 4,000, its 8,000 stage running.
-**Result:** (pending C at 8,000) S: more data helps (+13.4 points over sft at 8,000) but doesn't beat sft+GRPO.
+**Status:** done (2026-12-28, Kaggle, val-050..099 × 16 answers). C's 8,000 stage was resumed from checkpoint-1098 in a second session.
+**Result:** more data helps both setups, and both are still climbing at 8,000. C beats S (+12.4 points [3.1, 22.1]). Neither beats sft+GRPO with the interval above 0 (C +10.2 [−0.4, 21.4]).
 
 ## Goal
 
@@ -68,7 +68,7 @@ schedule than S and starts from about 7,000 skill examples; the 500 points used 
 
 ## Results
 
-So far (val-050..099, 16 answers each, `improved` with 95% interval; full table in `summary.json`, plot in `plot.png`):
+val-050..099, 16 answers each, `improved` with 95% interval. The full table is in `summary.json` and the plot in `plot.png`.
 
 | model | valid | improved | made worse | optimal |
 | --- | --- | --- | --- | --- |
@@ -80,16 +80,26 @@ So far (val-050..099, 16 answers each, `improved` with 95% interval; full table 
 | S 8,000 | .718 | .441 [.375, .507] | .064 | .146 |
 | C 2,000 | .489 | .390 [.311, .472] | .056 | .240 |
 | C 4,000 | .556 | .490 [.412, .568] | .024 | .281 |
+| C 8,000 | .623 | .565 | .030 | .364 |
 
-Decision rule, S only (C at 8,000 pending):
-1. S 8,000 − sft: +.134 [.060, .205], so more data helps S. S 4,000 → 8,000: +.052 [−.002, .104], at least 3 points,
-   so S is still climbing.
-2. C − S at 8,000: pending.
-3. S 8,000 − sft_rl: −.021 [−.109, .066], so S at 8,000 does not beat sft+GRPO.
+Improved, split by the number of solver moves (1 / 2 / 3+): S 8,000 .426 / .486 / .435; C 8,000 .812 / .562 / .391;
+sft_rl .489 / .458 / .445.
 
-Compute: S took 1.58 h for all three stages. C stopped after stage 2 at 3.71 h. Its budget check projected 11.1 h
-from the first 100 examples (2.6 s each), but stage 2 measured 0.50 s per example. Stage 3 is being resumed from
-checkpoint-1098 in a new session, with the projection now taken from the last stage's measured time.
+Decision rule (paired differences in `improved`):
+1. **More data helps both.** S 8,000 − sft: +.134 [.060, .205]. C 8,000 − A: +.234 [.167, .305]. **Both still climb**
+   from 4,000 to 8,000: S +.052 [−.002, .104], C +.075 [.017, .135]. Both are above the 3-point bar.
+2. **C is better than S** at 8,000: +.124 [.031, .221].
+3. **Neither beats sft+GRPO:** S −.021 [−.109, .066]. C +.102 [−.004, .214] is just short, because its interval
+   touches 0.
+
+Next (from the rule): both setups are still climbing, so both would go to 20,000. That needs the owner's OK first.
+
+Compute: S took 1.58 h for all three stages. C's first session stopped after stage 2 at 3.71 h. Its budget check
+projected 11.1 h from the speed of the first 100 examples (2.6 s each), but stage 2 measured 0.50 s per example. The
+second session resumed from checkpoint-1098 and took 2.39 h. It used stage 2's measured speed, which projected
+2.29 h. Checks in that session: the optimizer, scheduler and RNG state were found; the trainer skipped exactly the
+8,784 stage 1–2 examples; the first example trained was stage 3's first; the loss carried on (.022–.024 before step
+1098, .019–.022 after); the learning rate stayed at 2e-4.
 
 ## Observations
 
