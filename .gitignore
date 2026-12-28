@@ -7,3 +7,6 @@ results/*
 checkpoints/
 wandb/
 *.egg-info/
+# exp 20 training data: uploaded to Kaggle, not committed (README is)
+data/intraday-v3/*.jsonl
+data/intraday-v3/parts/
