@@ -1,28 +1,132 @@
 # rlvr-scheduler
 
-LLM post-training (SFT + GRPO) for intraday schedule repair, with a verifiable reward from a validator, a scorer
-and a CP-SAT solver.
+How much of an exact solver's skill can a very small language model learn? This repo trains Qwen2.5-0.5B-Instruct to
+repair contact-center schedules, using a CP-SAT solver to create and grade the training data.
 
-## Summary
+**Result:** on 200 validation schedules, the first answer matches the solver's best score 51% of the time, up from
+14% for the first SFT + RL model. It recovers 60% of the coverage the solver recovers, up from 29%.
 
-A contact center's published schedule leaves some 15-minute slots understaffed. The model reads the schedule as
-text and answers with `MOVE <activity> <HH:MM>` lines, which move breaks and lunches that haven't started yet. The
-answer is applied and judged by the `intraday-activity-reoptimizer`: its validator checks the rules, and its
-scorer measures the understaffing cost (Σ weight × shortage²). The CP-SAT optimum defines a score of 1.0.
+**This is a study of how small models learn, not a replacement for a solver.** A simple local search recovers 96%.
 
-We fine-tuned Qwen2.5-0.5B-Instruct with LoRA in three ways: SFT on CP-SAT's answers, GRPO from the base model,
-and SFT followed by GRPO. Everything ran on free T4 GPUs.
+Read the story: BLOG LINK (the owner adds it)
 
-On 50 held-out test instances:
-- SFT teaches the format and some correct repairs.
-- GRPO alone collapses into always answering "change nothing".
-- SFT + GRPO is the only model whose improvement is reliably above zero, but it is **not measurably better than
-  SFT alone**.
-- All models remain far below the solvers.
+| Model | Training schedules | Best answer | Coverage recovered |
+| --- | --- | --- | --- |
+| SFT | 500 | 15% | 31% |
+| SFT + RL | 500 | 14% | 29% |
+| Answers only + RL | 8,000 | 31% | 56% |
+| Curriculum | 8,000 | 50% | 54% |
+| **Curriculum + RL** | 8,000 | **51%** | **60%** |
+| Simple local search | none | 88.5% | 96% |
+| CP-SAT | none | 100% | 100% |
 
-This is a tiny-tier **learning exercise, not a product**.
+First (greedy) answer, 200 validation schedules, one training run per model. These schedules were also used to
+choose what to try next. The final test set for these models has not been run. Best answer = the answer's score equals
+CP-SAT's. Coverage recovered = (mean cost before − mean cost after) / (mean cost before − mean CP-SAT cost); an invalid
+answer leaves the schedule unchanged. Source: [exp 21's greedy table](experiments/21-grpo-8000/README.md#results).
 
-## Test results (50 instances, evaluated once, greedy decoding)
+## The task
+
+A contact center's published schedule leaves some 15-minute slots understaffed. The model reads the schedule as text
+and answers with `MOVE <activity> <HH:MM>` lines, which move breaks and lunches that haven't started yet. The answer is
+applied and judged by the [`intraday-schedule-reoptimizer`](https://github.com/7wik/intraday-schedule-reoptimizer):
+its validator checks the rules, and its scorer measures the understaffing cost (Σ weight × shortage²). The reward is
+−1 for an unreadable answer, −0.5 for an invalid one, 0 for no change and 1.0 for CP-SAT's optimum. Training is LoRA
+SFT and GRPO (TRL) on free T4 GPUs (Colab, Kaggle).
+
+## What we learned
+
+- **RL alone learned to change nothing.** GRPO from the base model answered `END` on every schedule within 13 steps:
+  unreadable answers score −1, so "no change" (0) wins early ([Phase 1](docs/results.md)).
+- **The model could not look up a slot.** It read the schedule well (92–94%), but could not find the right slot's gap
+  ([exp 14](experiments/14-skill-check/README.md)); writing the numbers into the prompt hurt
+  ([exp 15](experiments/15-prompt-details/README.md)).
+- **The curriculum taught which break to move, and more data taught where to put it.** Training the skills in layers
+  raised "right break" from 56% to 88% ([exp 19](experiments/19-layers/README.md)); more schedules raised "right place"
+  and the optimum rate ([exp 20](experiments/20-more-data/README.md), [exp 21](experiments/21-grpo-8000/README.md)).
+- **RL's effect varied a lot between runs.** GRPO raised one sampled try at every data size, but for the first (greedy)
+  answer it helped at 8,000 schedules, did nothing at 4,000 for the curriculum and made the older setup worse at 4,000
+  ([exp 21](experiments/21-grpo-8000/README.md)).
+
+![Exp 20: improved and right place against training schedules](experiments/20-more-data/plot.png)
+
+*Exp 20: more training data, without RL. One sampled try on 50 validation schedules (val-050..099), 16 answers each,
+Hugging Face sampling, 95% intervals.*
+
+![Exp 21: improved against training schedules, before and after GRPO](experiments/21-grpo-8000/plot.png)
+
+*Exp 21: before (solid) and after (dashed) GRPO. One sampled try, 16 answers per schedule, vLLM sampling; left the 50
+schedules used before, right 150 new validation schedules; 95% intervals.*
+
+## Experiments
+
+Each folder has a README (goal, setup, the decision rule written before the run, results, conclusion) and a
+`summary.json`. Exp 16 was planned but not run.
+
+| Exp | Question | Result |
+| --- | --- | --- |
+| Phase 1 ([report](docs/results.md)) | Can SFT, GRPO and SFT + GRPO learn the task at all? | SFT learns the format; RL alone collapses to "no change"; SFT + RL not measurably better than SFT on test |
+| [12](experiments/12-h1-reward/README.md) | Does the reward pay validity more than coverage? | Supported but weak: most of RL's gain was validity |
+| [13](experiments/13-passk-h2-h3/README.md) | Is the learning signal too small? Can the model ever do it? | Signal is there; with 64 tries almost every schedule gets improved, but the optimum only about half the time |
+| [14](experiments/14-skill-check/README.md) | Which step of finding a good move can't the model learn? | Reading the schedule yes; finding the right slot's gap no |
+| [15](experiments/15-prompt-details/README.md) | Does writing out spare and missing staff help? | No, it made answers worse |
+| [17](experiments/17-working-steps/README.md) | Do short working steps before the answer help? | No; the steps were mostly false |
+| [18](experiments/18-grpo-curriculum/README.md) | Does GRPO fix the curriculum model's rule-breaking? | It helps (+14 points improved), but only ties the old SFT + RL |
+| [19](experiments/19-layers/README.md) | Does teaching the skills in layers beat the full task? | Yes on improved (+4.7 points) and right break (88%), but half the answers break a rule |
+| [20](experiments/20-more-data/README.md) | Does more training data help? | Yes for both setups, still climbing at 8,000; the curriculum beats the older setup |
+| [21](experiments/21-grpo-8000/README.md) | Does GRPO help at every data size? | Yes for one sampled try; best model curriculum + 8,000 + GRPO |
+
+## How to run it
+
+**1. Local smoke run** (mock policies and solvers, no GPU, seconds):
+```bash
+git clone https://github.com/7wik/rlvr-scheduler.git && cd rlvr-scheduler
+python -m venv .venv && source .venv/bin/activate      # Python 3.11+
+pip install -e '.[dev]'
+pytest -q
+python -m rlvr_scheduler.run configs/smoke.yaml     # prints the table: no-op 0, hillclimb in [0, 1], cpsat 1.0
+```
+
+**2. Phase 1 on Kaggle** (free T4 x2): `notebooks/kaggle_run.ipynb`, run with **Save & Run All**. Set `JOB` in the
+first cell and run the jobs in order:
+
+| JOB | what it does | afterwards |
+|---|---|---|
+| `sft` | noop, zero-shot, SFT only, hillclimb, CP-SAT on val (`configs/tiny_kaggle_sft.yaml`) | save the output as dataset `rlvr-tiny-sft` |
+| `sanity` | GRPO on one instance for 25 steps; reward must rise; timing | – |
+| `grpo` | RL only (GPU 0) and SFT + RL (GPU 1) in parallel, 200 steps each | make the output available as dataset `rlvr-tiny-grpo` |
+| `final` | step-0 checks, then all 7 rows **once** on test, plus bootstrap statistics (`configs/final_kaggle.yaml`) | – |
+
+The `sanity`, `grpo` and `final` jobs need the earlier jobs' outputs attached as inputs. `notebooks/colab_run.ipynb`
+covers the first steps on Colab. Neither notebook needs a token: it uses `GITHUB_TOKEN` from Secrets only if one is set.
+
+**3. Exps 19 to 21 on Kaggle.** Each experiment is one notebook in `experiments/NN-name/`, run as a script, one process
+per GPU. In `notebooks/kaggle_run.ipynb` set `JOB = 'pair'` and one command per GPU in `PAIR`, for example for exp 21:
+
+```
+jupyter nbconvert --to script --stdout experiments/21-grpo-8000/exp21.ipynb > /kaggle/working/exp21-gpu0.py && WORKER=0 SESSION=1 python -u /kaggle/working/exp21-gpu0.py
+```
+
+The experiments build on each other (exp 19's adapters → exps 18 and 20 → exp 21): attach the earlier runs' outputs
+as Kaggle inputs. Each notebook's first cell names the adapters it expects and checks the data's sha256 first.
+
+**Data.** `data/intraday-v1/` (train 500, val 10, test 50) and `data/intraday-v2/val.jsonl` (200 validation
+schedules) are in git. `data/intraday-v3/*.jsonl` (8,000 training schedules for exps 20 and 21) is not. Rebuild it
+with
+
+```bash
+pip install -e '.[dev]'
+python scripts/make_dataset_v3.py build     # 4 processes, a few minutes
+```
+
+The files used had sha256 `d090d1786dea7da2a4c45fd7890ae7bcd5695bf0c1067a11b237493fdff2f0a8` (`train-a.jsonl`) and
+`ffeb071f079ee147d2ab368dac54b72d2d29132266a9304d7fb25d4219a849b9` (`train-b.jsonl`); see
+[its README](data/intraday-v3/README.md). CP-SAT may return a different, equally good answer for some schedules, so a
+rebuild may not match byte for byte.
+
+## Phase 1 test results
+
+The first models (SFT, RL only, SFT + RL on 500 schedules), scored once on 50 test schedules (`data/intraday-v1/`).
 
 | row | parse | valid [95% CI] | mean improvement [95% CI] | % optimal [95% CI] | no-op |
 |---|---|---|---|---|---|
@@ -44,59 +148,22 @@ tests on it, were added after seeing the test results.
 - **% optimal:** the share of tasks that reach CP-SAT's score;
 - **no-op:** the share of answers that change nothing.
 
-## Key findings
+Findings, development results, training dynamics and limits: [`docs/results.md`](docs/results.md).
 
-- **Zero-shot fails completely:** 0% of answers are readable.
-- **SFT works partly.** Validity rises from 0% to 72%, and 18% of tasks reach the optimum; both gains over
-  zero-shot are real. Its mean improvement is not reliably above 0, because some valid answers make the
-  schedule much worse.
-- **GRPO from scratch falls into the no-op trap.** Unreadable answers score −1, so "change nothing" (score 0)
-  wins every group early. The model answers `END` everywhere within 13 training steps.
-- **SFT + GRPO: improvement 0.23, reliably above 0, but the gain over SFT alone is not real** on improvement,
-  validity or % optimal. Qualitatively, GRPO pushes breaks later: that fixes rule violations, but it sometimes
-  deepens a shortage.
-- **Far below the solvers:** about −0.76 in improvement against hillclimb.
-- **Caveat on the objective:** the squared cost is not the same as "% of time the staffing requirement is met".
-  Even CP-SAT's optimum raises that share only from 59% to 65% on val. A real deployment would pick the
-  objective with the business.
+## How this was built
 
-## Conclusions and next steps
+The owner set the direction and made the decisions: which question to ask next, each decision rule, and what to
+conclude. The code was written with [Claude Code](https://claude.com/claude-code), following the rules in
+[`CLAUDE.md`](CLAUDE.md).
 
-**Bottom line.** Imitation (SFT) gives the format. RL from scratch finds the safe "do nothing" answer. RL on top
-of SFT learns the rules before the objective. At this scale an LLM doesn't come close to a solver, and this
-problem gives it no business case.
+## Limits
 
-**Next, if continued:**
-- a bigger model (1.5B–3B);
-- 8 answers per GRPO group;
-- a reward term that penalizes unnecessary moves;
-- a larger test set, for tighter intervals;
-- Phase 2: public benchmarks with instances large enough that solvers struggle.
-
-Full results, development (val) results, training dynamics and limits: [`docs/results.md`](docs/results.md).
-
-## How to reproduce
-
-**1. Local smoke run.** Mock policies and solvers, no GPU, seconds:
-```bash
-pip install -e '.[dev]'
-pytest -q
-python -m rlvr_scheduler.run configs/smoke.yaml     # prints the table: no-op 0, hillclimb in [0, 1], cpsat 1.0
-```
-
-**2. Training and evaluation on Kaggle** (free T4 x2): `notebooks/kaggle_run.ipynb`. It runs unattended with
-**Save & Run All**. Set `JOB` in the first cell and run the jobs in order:
-
-| JOB | what it does | afterwards |
-|---|---|---|
-| `sft` | noop, zero-shot, SFT only, hillclimb, CP-SAT on val (`configs/tiny_kaggle_sft.yaml`) | save the output as dataset `rlvr-tiny-sft` |
-| `sanity` | GRPO on one instance for 25 steps; reward must rise; timing | – |
-| `grpo` | RL only (GPU 0) and SFT + RL (GPU 1) in parallel, 200 steps each | make the output available as dataset `rlvr-tiny-grpo` |
-| `final` | step-0 checks, then all 7 rows **once** on test, plus bootstrap statistics (`configs/final_kaggle.yaml`) | – |
-
-The repo is private, so the notebook needs a `GITHUB_TOKEN` in Kaggle Secrets. The `sanity`, `grpo` and `final`
-jobs need the earlier jobs' outputs attached as inputs. `notebooks/colab_run.ipynb` covers the same steps on
-Colab.
+- One training run (one seed) per model; differences between runs can be large (exp 21).
+- The 200 validation schedules were also used to choose what to try next. The test set for the later models has not
+  been run.
+- Only a 0.5B model. The squared cost is not the same as "% of time the staffing requirement is met".
+- Exp 21 samples with vLLM (float16), earlier experiments with Hugging Face (float32); some numbers differ by up to
+  about 5 points between the two, so compare models within one experiment.
 
 ## Repo layout
 
@@ -111,16 +178,24 @@ src/rlvr_scheduler/
   evaluators/basic.py  the results table
   stats.py             bootstrap CIs and step-0 checks
   run.py, registry.py  config-driven runner
-configs/               smoke, Colab and Kaggle configs (final_kaggle.yaml = the test table)
-data/intraday-v1/      frozen train/val/test splits
+configs/               smoke, Colab and Kaggle configs (final_kaggle.yaml = the Phase 1 test table)
+experiments/           one folder per experiment (12 to 21): notebook, README, summary.json
+data/intraday-v1/      frozen train/val/test splits (Phase 1)
+data/intraday-v2/      frozen validation set (200 schedules), used from exp 13 on
+data/intraday-v3/      README only: 8,000 training schedules, rebuilt by scripts/make_dataset_v3.py
+scripts/               dataset builders and analyses
 notebooks/             Kaggle and Colab notebooks
-docs/                  results, plans and step reports (docs/reports/final = raw test outputs)
+docs/                  results, plans and step reports (docs/reports/final = raw Phase 1 test outputs)
 tests/                 pytest suite (torch tests run on Colab/Kaggle)
 ```
 
-## More
+## Links
 
 - Design and rationale: [`DESIGN.md`](DESIGN.md)
-- Results: [`docs/results.md`](docs/results.md)
-- Data: [`data/intraday-v1/README.md`](data/intraday-v1/README.md)
+- Phase 1 results: [`docs/results.md`](docs/results.md); what we learned: [`LEARNINGS.md`](LEARNINGS.md)
+- Data: [`data/intraday-v1/README.md`](data/intraday-v1/README.md), [`data/intraday-v2/README.md`](data/intraday-v2/README.md), [`data/intraday-v3/README.md`](data/intraday-v3/README.md)
 - How work is done in this repo: [`CLAUDE.md`](CLAUDE.md)
+
+## License
+
+MIT, see [`LICENSE`](LICENSE).

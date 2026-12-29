@@ -25,7 +25,7 @@ RL made good answers more frequent (one-try improved 31% -> 45%) but did not let
 | | exp 15, worked-out details (GPU 1) | does doing the sums for the model help? | ~2 T4-h | SFT |
 | **2. One follow-up** (only if exp 15 did not help) | exp 16, short samples | do simple examples teach better than more full-size ones? | ~4.5 T4-h | SFT, twice |
 | | or exp 17, working steps (picked 2026-12-24; small run first, [brief](exp-17-and-19-brief.md)) | does room to think help? | ≤ 1.5 T4-h | SFT |
-| | then maybe exp 19, training in stages (only if exp 17 points there) | do small skills learned first make the steps true? | ≤ 3 T4-h | LoRA, then SFT |
+| | then exp 19, skills in layers ([brief](exp-19-layers-brief.md), 2026-12-25; exp 17 pointed here) | does teaching look up, calculate, track, decide first beat learning the full task directly? | A ≤ 5, B ≤ 2.5 T4-h | curriculum SFT, no RL |
 | **3. Final check** (only once a fix helped) | exp 18, RL on the fixed model | does RL now add more than it did in Phase 1? | ~3 T4-h | GRPO |
 
 Exps 16 and 17 are the two halves of H5 (data, room to think). A fix followed by exp 18 is the full test: did removing
@@ -229,6 +229,9 @@ The text below is kept for the record.
 ---
 
 ## Brief 5: exp 18, final check: RL on the fixed model (~3 T4-hours, stage 3)
+
+Replaced by [`exp-18-grpo-curriculum-brief.md`](exp-18-grpo-curriculum-brief.md) (2026-12-25): GRPO on exp 19's A
+and B models. Kept for the record.
 
 > Create `experiments/18-grpo-after-fix/`. Run only after a fix passed the shared rule. Question: with better moves in the samples, does RL now improve the moves and not
 > only validity? Run GRPO on the fixed SFT model with the Phase 1 settings and the same reward (4 answers per prompt, 200

@@ -5,6 +5,39 @@ Newest first. Every number links to the file it comes from.
 
 ---
 
+## Exps 12 to 21: finding what the small model can't do, then teaching it (2026-12-20 to 2026-12-29)
+
+Judged on val v2 (200 schedules, [`data/intraday-v2`](data/intraday-v2/README.md)), except exp 12, which re-analysed
+Phase 1's test answers. One training run per model; the later models' test set has not been run.
+
+- **RL's Phase 1 gain was mostly validity** ([exp 12](experiments/12-h1-reward/README.md)): of SFT + RL's reward gain on test
+  (+0.084, interval includes 0), +0.060 was validity and +0.024 improvement.
+- **The signal and the ceiling were fine** ([exp 13](experiments/13-passk-h2-h3/README.md)): 64% of groups of 4 answers already
+  held an improving and a non-improving answer; with 64 tries 99% of schedules got improved, but the optimum only on
+  54%.
+- **The model read the schedule but couldn't find the right slot's gap** ([exp 14](experiments/14-skill-check/README.md)): reading
+  92% and 94%; finding the gap 27%. Writing the numbers into the prompt hurt: pass@64 optimal 0.540 → 0.470
+  ([exp 15](experiments/15-prompt-details/README.md)). Short working steps were mostly false and did not help
+  ([exp 17](experiments/17-working-steps/README.md): improved 23.3% against 32.6%).
+- **A curriculum taught which break to move** ([exp 19](experiments/19-layers/README.md)): right break 88.1% against 55.9%, improved
+  +4.7 points over training on the full task only, but valid only 49.5%. GRPO on it raised improved .331 → .471, which
+  only tied the old SFT + RL ([exp 18](experiments/18-grpo-curriculum/README.md)).
+- **More data helped both formats and both still climb at 8,000 schedules** ([exp 20](experiments/20-more-data/README.md)); the
+  curriculum beat the older format by +12.4 points improved.
+- **GRPO on the 8,000-schedule curriculum model gave the best model** ([exp 21](experiments/21-grpo-8000/README.md)): first answer
+  optimal on 50.5% of the 200 schedules (first SFT + RL: 13.5%), coverage recovered 60% (29%); hillclimb 96%. RL's
+  effect varied between runs: for the first answer it made the older format worse at 4,000 schedules (coverage 44 →
+  25%).
+
+**Lesson.** Diagnose the missing skill first (exp 14), then teach it directly (exp 19) and give it data (exp 20); RL
+on top helps most once the model already finds good moves (exp 21). RL alone mostly teaches the rules.
+
+### Next
+
+Not decided (2026-12-29). The current state is in [`docs/HANDOFF.md`](docs/HANDOFF.md).
+
+---
+
 ## Phase 1, tiny tier: intraday schedule repair with SFT and GRPO (2026-12-10)
 
 **Task.** A contact-center schedule has understaffed 15-minute slots. The model moves breaks and lunches that
@@ -119,10 +152,10 @@ per-task answers in [`tasks.jsonl`](docs/reports/final/tasks.jsonl).
 - Give the model room to compute: mark spare staff in the prompt, use slot numbers, constrain decoding to valid
   answers, and train on step-by-step traces generated from the solver.
 
-### Next
+### Next (Phase 1, 2026-12-10)
 
-The redesign and its order are in [`docs/plans/redesign-todo.md`](docs/plans/redesign-todo.md); the first
-experiment is the pass@k diagnostic ([`docs/plans/step-11-passk.md`](docs/plans/step-11-passk.md)).
+The redesign and its order are in [`docs/plans/redesign-todo.md`](docs/plans/redesign-todo.md). The pass@k
+diagnostic was done as exp 13; what came after is in the section above.
 
 **Scope.** This is a learning project, not a product: CP-SAT solves these instances optimally in under 10
 seconds. The questions are about training: what makes RL learn an objective rather than its rules.

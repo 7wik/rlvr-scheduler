@@ -52,6 +52,7 @@ settings.
   **75 min** (projection: 1.7 h).
 - With 10 val tasks, one answer moves a rate by 0.10. The validity change (0.5 → 0.9) is real; the
   improvement change (+0.04) is within noise.
+  *(Note 2026-12-29: the validity gain was not confirmed on the 50 test instances: 0.72 → 0.80, McNemar p = 0.42, [`final/post_hoc_optimal.md`](final/post_hoc_optimal.md).)*
 
 ## rl-only: the no-op trap (DESIGN's predicted risk), reported as a finding
 
@@ -103,6 +104,7 @@ MOVE lines.
 1. **GRPO taught validity with a simple trick: push activities later.** Second breaks moved to 17:00–18:30,
    lunches later too. Spreading an agent's activities apart satisfies the spacing and break-order rules, so 4
    invalid answers became valid.
+   *(Note 2026-12-29: this validity gain was not confirmed on test: 0.72 → 0.80, McNemar p = 0.42, [`final/post_hoc_optimal.md`](final/post_hoc_optimal.md).)*
 2. **The trick ignores coverage, so it also made good answers worse.** val-001 went from +0.60 to −0.20
    (worked example below), val-004 from +0.55 to −0.45, and val-000 from +0.83 to +0.50. Gains and losses
    cancel, so improvement barely moved while validity jumped.

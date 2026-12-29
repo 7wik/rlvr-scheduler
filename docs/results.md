@@ -1,5 +1,7 @@
 # Phase 1 results: intraday schedule repair with SFT and GRPO
 
+*This is Phase 1 (the first models, Dec 2026). Later results (exps 12 to 21): [README](../README.md).*
+
 **Status:** tiny tier (Qwen2.5-0.5B), final. The main result is the **test** table: 50 held-out instances,
 evaluated exactly once, with no change to models, configs or checkpoints afterwards. The val results below were
 used during development and for checkpoint selection.

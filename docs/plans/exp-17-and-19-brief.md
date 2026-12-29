@@ -109,6 +109,8 @@ Limits to state: one training seed, and 50 tasks only show large changes. This r
 
 ## Task 2: exp 19, training in stages (only if Task 1 points here AND I say go)
 
+**Replaced by [`exp-19-layers-brief.md`](exp-19-layers-brief.md) (2026-12-25).** Kept for the record.
+
 **Question:** if the model first learns the small skills it got wrong in exp 17, do the working steps become true, and do the moves
 get better?
 
