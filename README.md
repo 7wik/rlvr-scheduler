@@ -8,7 +8,7 @@ repair contact-center schedules, using a CP-SAT solver to create and grade the t
 
 **This is a study of how small models learn, not a replacement for a solver.** A simple local search recovers 96%.
 
-Read the story: BLOG LINK (the owner adds it)
+Read the story: [Teaching a tiny language model to repair schedules like a solver](https://7wik.github.io/posts/small-model-solver/)
 
 | Model | Training schedules | Best answer | Coverage recovered |
 | --- | --- | --- | --- |
