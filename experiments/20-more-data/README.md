@@ -103,8 +103,24 @@ second session resumed from checkpoint-1098 and took 2.39 h. It used stage 2's m
 
 ## Observations
 
-(pending)
+(Written 2026-12-29 from the numbers above.)
+
+1. **The two setups gain in different ways.** S gains mostly validity (valid .540 → .718 from 500 to 8,000; optimal
+   only .086 → .146). C gains mostly better answers: optimal .147 → .364, while valid stays low (.495 → .623). C 8,000's
+   optimal (.364) is about 2.7 times old sft+GRPO's (.135), even though their `improved` is not clearly different.
+2. **More data makes fewer answers worse.** Made worse falls from .136 to .064 (S, 2,000 → 8,000) and from .056 to .030
+   (C). Both are well below old sft+GRPO's .212.
+3. **C's lead is on the easy tasks.** On tasks the solver fixes with 1 move, C 8,000 improves .812 against S 8,000's
+   .426. On tasks with 3 or more moves, C 8,000 (.391) is below S 8,000 (.435) and sft_rl (.445).
+4. **S's first extra schedules did little.** S 2,000 (.321) is about the same as sft at 500 (.307); S's gains came from
+   4,000 on.
+5. **The budget check overestimated C's training time about fivefold** (2.6 s per example from the first 100, 0.50 s
+   measured in stage 2), which split C's run into two sessions. The resume checks all passed.
 
 ## Conclusion
 
-(pending)
+More data helps both setups, and both are still climbing at 8,000 schedules. The curriculum (C) is better than the
+older setup (S) at 8,000, mostly because it finds the optimum far more often, especially on one-move tasks. Neither
+beats old sft+GRPO on `improved` with the interval above 0, though C 8,000 comes close. The next step taken was exp 21
+(GRPO on these models); 20,000 schedules has not been tried. Limits: one seed per run, the 50 test tasks have been used
+in several comparisons, and these numbers come from Hugging Face sampling (exp 21 resampled the same models with vLLM).

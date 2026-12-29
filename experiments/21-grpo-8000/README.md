@@ -175,10 +175,34 @@ moves that put a break in a short slot / only in spare slots). C 8,000 on the 50
 | 2 | C 8,000 + GRPO − C 8,000 | optimal | 50 | +.036 [+.009, +.066] | pass: the skill is kept (optimal rises; optimal among valid .561 → .562, moves per answer 2.13 → 2.04) |
 | 3 | C 8,000 − sft_rl | improved | 150 | +.114 [+.057, +.170] | pass: C 8,000 beats old sft+GRPO |
 | 4 | C 8,000 − S 8,000 | improved | 150 | +.105 [+.063, +.147] | pass: the curriculum beats the older setup |
-| 5 | after − before, every size | see the table above | | | GRPO raises `improved` at every size, both setups (every interval above 0) |
+| 5 | after − before, every size | see the table above | | | GRPO raises `improved` at every size, both setups (every interval above 0), for one sampled try; not for the greedy answer (below) |
 | 6 | (C 8,000 + GRPO) − (S 8,000 + GRPO) | improved | 50 | +.192 [+.105, +.280] | C + GRPO is the better recipe |
 
 ![improved against training schedules](plot.png)
+
+**Greedy answer, all 200 val tasks** (added 2026-12-29, go-public brief; notebook cell 6, from the raw answers in
+`results/exp21/`). Best answer = the greedy answer's score equals CP-SAT's. Coverage recovered = (mean cost before −
+mean cost after) / (mean cost before − mean CP-SAT cost); an invalid answer leaves the schedule unchanged.
+
+| Model | Best answer, before → after GRPO | Coverage recovered, before → after GRPO |
+| --- | --- | --- |
+| sft (500; after = old sft+GRPO) | 15.0 → 13.5% | 31 → 29% |
+| S 2,000 | 19.0 → 16.5% | 34 → 40% |
+| S 4,000 | 26.0 → 15.5% | 44 → 25% |
+| S 8,000 | 23.5 → 30.5% | 43 → 56% |
+| A (curriculum, 500) | 14.0 → 13.0% | 23 → 23% |
+| B (full task only, 500) | 10.0 → 11.0% | 13 → 5% |
+| C 2,000 | 42.0 → 38.5% | 41 → 54% |
+| C 4,000 | 45.5 → 47.5% | 53 → 54% |
+| C 8,000 | 49.5 → 50.5% | 54 → 60% |
+| Hillclimb (local search) | 88.5% | 96% |
+| CP-SAT | 100% | 100% |
+
+So rule 5 ("GRPO helps at every size") holds for one sampled try (the 16-sample rates above), not for the greedy answer:
+with the greedy answer S 4,000 got worse after GRPO (coverage 44 → 25%) and C 4,000 did not change (53 → 54%).
+
+**Training note:** the S 4,000 GRPO run logged NaN gradient norms at steps 60 and 97 (`trainer_state.json`); no other
+GRPO run did. The run finished and its checkpoint-100 was tested as planned.
 
 ## Observations
 
