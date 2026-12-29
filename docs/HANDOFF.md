@@ -1,4 +1,4 @@
-# Handoff: where the RLVR project stands (updated Dec 28, 2026)
+# Handoff: where the RLVR project stands (updated Dec 29, 2026)
 
 Read this first in any new chat or Claude Code session. Keep it to about one page of **current state**: where
 things are, next actions, rules. History lives in git, the decision log (Rethink tab) and `experiments/`.
@@ -85,7 +85,13 @@ and commit it on wrap-up; Satwik runs `git pull` before starting work in Claude 
    .331 → .471 [+.095, +.184], but A+GRPO ties the old sft+GRPO (.463) and B+GRPO (.479). Again RL taught rules
    (valid .495 → .715; the training gain is all "follows the rules more"), partly by moving less; optimal within 16
    fell (.48 → .38). **Next, per the rule: stop tuning GRPO; generate more schedules for the "decide" layer**
-   (no brief yet). Notebooks now run on Kaggle as
+   (no brief yet). **Exp 20 done** (`experiments/20-more-data/`, data v3: 8,000 new train schedules): more data helps
+   both formats and both still climb; C (curriculum) beats S (older setup). **Exp 21 done** (2026-12-29,
+   `experiments/21-grpo-8000/`, vLLM, 16 samples on all 200 val tasks, the 50 and the 150 reported apart): GRPO helps at
+   every size for both formats, and at smaller sizes it mostly buys validity. Best model so far: **C 8,000 + GRPO**,
+   improved .655 / optimal .343 on the 150 (old sft+GRPO .451 / .137); still 26% invalid. Rules 1–4 and 6 pass.
+   Final GRPO adapters in `results/exp21/grpo-*/grpo/checkpoint-100` (gitignored; full outputs on Kaggle).
+   **Next: not decided** (owner). Notebooks now run on Kaggle as
    scripts (`nbconvert --to script` then `python -u`), so progress prints live. The blog draft (week plan's
    Brief 5) is not scheduled yet.
 5. **Idea, not decided:** difficulty filtering for GRPO should use the half or optimal bar: on "improved", 99 of
@@ -99,6 +105,9 @@ and commit it on wrap-up; Satwik runs `git pull` before starting work in Claude 
      `~/.kaggle/access_token` (owner's, never printed). Watch and fetch runs with `kaggle kernels status` /
      `kaggle kernels output ksatwik/notebook78b612b1ce`; the owner still starts runs in the web UI.
    - Exp 13 raw samples stay local in `results/passk/` (gitignored); needed for any re-analysis.
+   - Testing from exp 21 on uses vLLM 0.36.0 in its own venv (`experiments/21-grpo-8000/vllm_sample.py`): 200 tasks × 16
+     in 3–14 min per model instead of hours. It differs from HF (float32) by up to about 5 points on some measures, so
+     compare models only within one engine.
    - macOS sometimes blocks the terminal's access to `~/Documents` mid-session; reopening the terminal fixes it.
 
 ## How the work is organised (from Dec 14)
