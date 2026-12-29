@@ -7,7 +7,8 @@ The full design is in `DESIGN.md`. Read it before starting any task, and treat i
 ## Current state
 
 `docs/HANDOFF.md` is the one copy of the current state and next actions. Read it at the start of a session.
-It lives only in this repo; claude.ai project threads update it here and commit it on wrap-up.
+It lives only in this repo. All repo changes, HANDOFF.md included, go through the owner's Claude Code; claude.ai
+project threads suggest changes but do not commit.
 
 ## How we work
 

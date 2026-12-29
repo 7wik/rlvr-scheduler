@@ -181,10 +181,12 @@ RL's gain shows at k = 1 and is gone by k = 64. Hillclimb reaches 0.97.
 | --- | --- | --- |
 | unparseable | 12.3% | 4.6% |
 | invalid | 31.1% | 20.3% |
-| valid, no change | 2.1% | 2.3% |
+| valid, no change | 12.7% | 13.9% |
 | valid, worse | 13% | 16% |
 | valid, improved | 31% | 45% |
 | mean reward per answer | −0.13 | +0.08 |
+
+(Corrected 2026-12-29: "valid, no change" read 2.1% and 2.3%; recomputed from `summary.json` as `answers.same` / 12,800 = 1,627 and 1,773. Each column now adds to 100% within rounding.)
 
 - About three-quarters of SFT's answers that score below "no change" fail on validity (unparseable or invalid,
   43%), not on improvement (13% worse).
